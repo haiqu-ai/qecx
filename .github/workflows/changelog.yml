@@ -1,0 +1,39 @@
+# Every pull request adds an entry to CHANGELOG.md, unless it has the
+# skip-changelog label. It reruns when a label is added or removed.
+name: Changelog
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The base branch and the tags.
+          fetch-depth: 0
+      - name: Check that the pull request adds a changelog entry
+        env:
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          case ",$LABELS," in
+            *,skip-changelog,*)
+              echo "The pull request has the skip-changelog label, so no changelog entry is needed."
+              exit 0
+              ;;
+          esac
+          # Three dots: only this pull request's changes, not the base's since the fork.
+          # Assigned on its own line, so a git error (no merge base) fails the job.
+          changed=$(git diff --name-only "origin/$BASE...HEAD" -- CHANGELOG.md)
+          if [ -z "$changed" ]; then
+            echo "CHANGELOG.md is unchanged. Add an entry for this pull request under" \
+              "## [Unreleased] at its top, adding the heading if it's missing, or, if it" \
+              "needs none, add the skip-changelog label." >&2
+            exit 1
+          fi

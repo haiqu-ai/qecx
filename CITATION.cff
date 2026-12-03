@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, please cite both the Quantum Error Correction eXchange format
+  (QECX) specification it implements, given here as the preferred citation, and the
+  software itself.
+type: software
+title: "python-qecx: Python reference implementation of the Quantum Error Correction eXchange format (QECX)"
+version: 0.1.0
+date-released: "2026-12-03"
+repository-code: "https://github.com/haiqu-ai/qecx"
+url: "https://haiqu-ai.github.io/qecx/"
+abstract: >-
+  python-qecx is the Python reference implementation of the Quantum Error Correction
+  eXchange format (QECX), a portable, self-contained and toolkit-agnostic file format for
+  quantum-error-correction (QEC) codes and the operations, error-correction cycles and
+  decoders needed to run them. It can be used to load, parse, validate, edit and create
+  QECX files, from Python or with its qecx command-line tool.
+# No comma in the name: Zenodo splits an author's name on a comma.
+authors:
+  - name: Haiqu Inc.
+keywords:
+  - quantum
+  - error correction
+  - QEC
+  - file format
+license: Apache-2.0
+preferred-citation:
+  type: standard
+  title: "Quantum Error Correction eXchange format (QECX) Specification, version 0.1"
+  url: "https://haiqu-ai.github.io/qecx/format_specification/"
+  authors:
+    - name: Haiqu Inc.
+  year: 2026

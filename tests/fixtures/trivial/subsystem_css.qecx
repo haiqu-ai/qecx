@@ -1,0 +1,139 @@
+{
+  "qec_version": "0.1",
+  "code": {
+    "name": "Trivial [[4,4,1]] identity subsystem CSS code with geometry",
+    "code_type": "subsystem_css",
+    "n": 4,
+    "k": 4,
+    "d": 1,
+    "H_X": [],
+    "H_Z": [],
+    "gauge_X": {"rows": [], "shape": [0, 4]},
+    "gauge_Z": {"rows": [], "shape": [0, 4]},
+    "logical_operators": {
+      "X": ["XIII", "IXII", "IIXI", "IIIX"],
+      "Z": ["ZIII", "IZII", "IIZI", "IIIZ"]
+    }
+  },
+  "register_template": {
+    "per_code_block": {
+      "data_qreg": {"size": 4, "purpose": "logical_data"},
+      "ancilla_qregs": {
+        "synd": {"size": 1, "purpose": "syndrome"},
+        "flagq": {"size": 1, "purpose": "flag"},
+        "corner": {"size": 1, "purpose": "verification"}
+      }
+    }
+  },
+  "operations": {
+    "state_preparation": {
+      "0000": {
+        "default": "identity",
+        "variants": {
+          "identity": {
+            "description": "Logical |0000> is physical |0000>; reset all data qubits.",
+            "fault_tolerant": false,
+            "qregs": {"q_data": {"scope": "block", "ref": "data_qreg"}},
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[4] q_data;\nreset q_data[0];\nreset q_data[1];\nreset q_data[2];\nreset q_data[3];"
+          }
+        }
+      }
+    },
+    "syndrome_measurement": {
+      "default": "empty",
+      "variants": {
+        "empty": {
+          "description": "No stabilizer or gauge generators; identity round, no syndrome registers.",
+          "fault_tolerant": false,
+          "syndrome_cregs": [],
+          "qregs": {"q_data": {"scope": "block", "ref": "data_qreg"}},
+          "cregs": {},
+          "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[4] q_data;\nid q_data[0];\nid q_data[1];\nid q_data[2];\nid q_data[3];"
+        }
+      }
+    },
+    "logical_gates": {
+      "h": [
+        {
+          "operands": [{"block": 0, "logical_qubit": 2}],
+          "default": "plain",
+          "variants": {
+            "plain": {
+              "description": "Logical H on logical qubit 2 is physical H on data qubit 2.",
+              "fault_tolerant": false,
+              "qregs": {"q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"}},
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[4] q_data;\nh q_data[2];"
+            }
+          }
+        }
+      ],
+      "cx": [
+        {
+          "operands": [
+            {"block": 0, "logical_qubit": 0, "role": "control"},
+            {"block": 0, "logical_qubit": 1, "role": "target"}
+          ],
+          "default": "plain",
+          "variants": {
+            "plain": {
+              "description": "Logical CX between logical qubits 0 and 1 is the physical CX on data qubits 0 and 1.",
+              "fault_tolerant": false,
+              "qregs": {"q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"}},
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[4] q_data;\ncx q_data[0], q_data[1];"
+            }
+          }
+        }
+      ]
+    },
+    "data_measurement": {
+      "Z": {
+        "default": "direct",
+        "variants": {
+          "direct": {
+            "description": "Destructive Z readout of all four data qubits.",
+            "fault_tolerant": false,
+            "qregs": {"q_data": {"scope": "block", "ref": "data_qreg"}},
+            "cregs": {"c_data": {"scope": "output", "size": 4, "purpose": "logical_data"}},
+            "result_creg": "c_data",
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[4] q_data;\nbit[4] c_data;\nc_data[0] = measure q_data[0];\nc_data[1] = measure q_data[1];\nc_data[2] = measure q_data[2];\nc_data[3] = measure q_data[3];"
+          }
+        }
+      }
+    }
+  },
+  "error_correction_cycle": {
+    "default": "single_round",
+    "variants": {
+      "single_round": {
+        "description": "One empty syndrome round, repeated code.d (= 1) times via a parametric ref.",
+        "fault_tolerant": false,
+        "steps": [{"measurement": "empty"}],
+        "repeat": {"ref": "code.d"}
+      }
+    }
+  },
+  "qubit_layout": {
+    "tiling_type": "square",
+    "topology": "planar",
+    "cell_complex": {
+      "num_vertices": 4,
+      "edges": [[0, 1], [1, 2], [2, 3], [3, 0]],
+      "faces": [{"vertices": [0, 1, 2, 3], "color": 0}]
+    },
+    "embedding": {
+      "dimension": 2,
+      "coordinate_type": "cartesian",
+      "vertex_coordinates": [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]
+    },
+    "qubit_placement": {
+      "data_qreg": {"cell": "vertex", "mapping": [0, 1, 2, 3]},
+      "synd": {"cell": "edge", "mapping": [0]},
+      "flagq": {"cell": "face", "mapping": [0]},
+      "corner": {"coordinates": [[0.5, 0.5]]}
+    }
+  },
+  "properties": {
+    "creator": "hand-written (qecx trivial all-surfaces fixture)",
+    "description": "Trivial [[4,4,1]] identity subsystem CSS code (empty gauge, empty checks) carrying a complete qubit_layout: a square cell complex with one face, a 2D cartesian embedding, and all four placement forms (vertex, edge, face, explicit coordinates). Operations are the required minimum; reset and logical_measurement are deliberately omitted to exercise the absent-optional-operation case."
+  }
+}

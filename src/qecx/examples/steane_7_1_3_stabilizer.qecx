@@ -1,0 +1,292 @@
+{
+  "qec_version": "0.1",
+  "code": {
+    "name": "Steane Code",
+    "code_type": "stabilizer",
+    "n": 7,
+    "k": 1,
+    "d": 3,
+    "stabilizer_generators": ["XXXXIII", "IXXIXXI", "IIXXIXX", "ZZZZIII", "IZZIZZI", "IIZZIZZ"],
+    "logical_operators": {
+      "X": ["IIIIXXX"],
+      "Z": ["IIIIZZZ"]
+    }
+  },
+  "register_template": {
+    "per_code_block": {
+      "data_qreg": {
+        "size": 7
+      },
+      "ancilla_qregs": {
+        "syndrome": {
+          "size": 3,
+          "purpose": "syndrome"
+        }
+      }
+    }
+  },
+  "operations": {
+    "state_preparation": {
+      "0": {
+        "default": "mqt_optimal",
+        "variants": {
+          "mqt_optimal": {
+            "description": "Preparation of |0_L> with a circuit from MQT QECC gate-optimal synthesis. Not fault-tolerant: the circuit is unverified.",
+            "fault_tolerant": false,
+            "references": ["peham_2025_mqt_qecc", "mqt_qecc"],
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[7] q_data;\nh q_data[2];\nh q_data[5];\nh q_data[6];\ncx q_data[2], q_data[0];\ncx q_data[6], q_data[3];\ncx q_data[5], q_data[1];\ncx q_data[3], q_data[1];\ncx q_data[1], q_data[4];\ncx q_data[2], q_data[1];\ncx q_data[2], q_data[3];\ncx q_data[5], q_data[2];"
+          }
+        }
+      }
+    },
+    "reset": {
+      "0": {
+        "default": "mqt_optimal",
+        "variants": {
+          "mqt_optimal": {
+            "description": "Reset of every data qubit followed by the preparation of |0_L> with a circuit from MQT QECC gate-optimal synthesis. Not fault-tolerant: the circuit is unverified.",
+            "fault_tolerant": false,
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[7] q_data;\nreset q_data;\nh q_data[2];\nh q_data[5];\nh q_data[6];\ncx q_data[2], q_data[0];\ncx q_data[6], q_data[3];\ncx q_data[5], q_data[1];\ncx q_data[3], q_data[1];\ncx q_data[1], q_data[4];\ncx q_data[2], q_data[1];\ncx q_data[2], q_data[3];\ncx q_data[5], q_data[2];"
+          }
+        }
+      }
+    },
+    "data_measurement": {
+      "Z": {
+        "default": "direct",
+        "variants": {
+          "direct": {
+            "description": "Z-basis measurement of every data qubit.",
+            "fault_tolerant": true,
+            "transversal_readout_cregs": [
+              {
+                "name": "c_data_meas",
+                "source": "stabilizer_generators",
+                "indices": [3, 4, 5]
+              }
+            ],
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "cregs": {
+              "c_data_meas": {
+                "scope": "output",
+                "size": 7,
+                "purpose": "logical_data"
+              }
+            },
+            "result_creg": "c_data_meas",
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[7] q_data;\nbit[7] c_data_meas;\nmeasure q_data -> c_data_meas;"
+          }
+        }
+      }
+    },
+    "logical_gates": {
+      "h": [
+        {
+          "operands": [
+            {
+              "block": 0,
+              "logical_qubit": null
+            }
+          ],
+          "default": "transversal",
+          "variants": {
+            "transversal": {
+              "description": "Transversal Hadamard: H on every qubit. The code is self-dual, so the stabilizer group maps to itself.",
+              "fault_tolerant": true,
+              "qregs": {
+                "q_data": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                }
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[7] q_data;\nh q_data;"
+            }
+          }
+        }
+      ],
+      "s": [
+        {
+          "operands": [
+            {
+              "block": 0,
+              "logical_qubit": null
+            }
+          ],
+          "default": "transversal",
+          "variants": {
+            "transversal": {
+              "description": "Transversal S: S† on every qubit, which acts as logical S. Every check has weight 4, so the stabilizer group maps to itself.",
+              "fault_tolerant": true,
+              "qregs": {
+                "q_data": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                }
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[7] q_data;\nsdg q_data;"
+            }
+          }
+        }
+      ],
+      "cx": [
+        {
+          "operands": [
+            {
+              "block": 0,
+              "logical_qubit": null,
+              "role": "control"
+            },
+            {
+              "block": 1,
+              "logical_qubit": null,
+              "role": "target"
+            }
+          ],
+          "default": "transversal",
+          "variants": {
+            "transversal": {
+              "description": "Transversal CNOT between two code blocks: one CNOT on each pair of corresponding qubits.",
+              "fault_tolerant": true,
+              "qregs": {
+                "q_data_ctrl": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                },
+                "q_data_tgt": {
+                  "scope": "block",
+                  "block_index": 1,
+                  "ref": "data_qreg"
+                }
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[7] q_data_ctrl;\nqubit[7] q_data_tgt;\ncx q_data_ctrl, q_data_tgt;"
+            }
+          }
+        }
+      ]
+    },
+    "syndrome_measurement": {
+      "default": "sequential",
+      "variants": {
+        "sequential": {
+          "description": "Sequential syndrome extraction with one ancilla per check. Not fault-tolerant: hook errors from the single bare ancilla per check reduce the circuit-level distance below d.",
+          "fault_tolerant": false,
+          "syndrome_cregs": [
+            {
+              "name": "c_z_syndrome",
+              "source": "stabilizer_generators",
+              "indices": [3, 4, 5]
+            },
+            {
+              "name": "c_x_syndrome",
+              "source": "stabilizer_generators",
+              "indices": [0, 1, 2]
+            }
+          ],
+          "qregs": {
+            "q_data": {
+              "scope": "block",
+              "ref": "data_qreg"
+            },
+            "a_syndrome": {
+              "scope": "block",
+              "ref": "syndrome"
+            }
+          },
+          "cregs": {
+            "c_z_syndrome": {
+              "scope": "output",
+              "size": 3,
+              "purpose": "syndrome"
+            },
+            "c_x_syndrome": {
+              "scope": "output",
+              "size": 3,
+              "purpose": "syndrome"
+            }
+          },
+          "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[7] q_data;\nqubit[3] a_syndrome;\nbit[3] c_z_syndrome;\nbit[3] c_x_syndrome;\n// --- Z-stabilizer extraction (detects X errors) ---\n// Z stabilizer 0: qubits {0,1,2,3}\nreset a_syndrome[0];\ncx q_data[0], a_syndrome[0];\ncx q_data[1], a_syndrome[0];\ncx q_data[2], a_syndrome[0];\ncx q_data[3], a_syndrome[0];\nmeasure a_syndrome[0] -> c_z_syndrome[0];\n// Z stabilizer 1: qubits {1,2,4,5}\nreset a_syndrome[1];\ncx q_data[1], a_syndrome[1];\ncx q_data[2], a_syndrome[1];\ncx q_data[4], a_syndrome[1];\ncx q_data[5], a_syndrome[1];\nmeasure a_syndrome[1] -> c_z_syndrome[1];\n// Z stabilizer 2: qubits {2,3,5,6}\nreset a_syndrome[2];\ncx q_data[2], a_syndrome[2];\ncx q_data[3], a_syndrome[2];\ncx q_data[5], a_syndrome[2];\ncx q_data[6], a_syndrome[2];\nmeasure a_syndrome[2] -> c_z_syndrome[2];\nbarrier a_syndrome;\n// --- X-stabilizer extraction (detects Z errors) ---\n// X stabilizer 0: qubits {0,1,2,3}\nreset a_syndrome[0];\nh a_syndrome[0];\ncx a_syndrome[0], q_data[0];\ncx a_syndrome[0], q_data[1];\ncx a_syndrome[0], q_data[2];\ncx a_syndrome[0], q_data[3];\nh a_syndrome[0];\nmeasure a_syndrome[0] -> c_x_syndrome[0];\n// X stabilizer 1: qubits {1,2,4,5}\nreset a_syndrome[1];\nh a_syndrome[1];\ncx a_syndrome[1], q_data[1];\ncx a_syndrome[1], q_data[2];\ncx a_syndrome[1], q_data[4];\ncx a_syndrome[1], q_data[5];\nh a_syndrome[1];\nmeasure a_syndrome[1] -> c_x_syndrome[1];\n// X stabilizer 2: qubits {2,3,5,6}\nreset a_syndrome[2];\nh a_syndrome[2];\ncx a_syndrome[2], q_data[2];\ncx a_syndrome[2], q_data[3];\ncx a_syndrome[2], q_data[5];\ncx a_syndrome[2], q_data[6];\nh a_syndrome[2];\nmeasure a_syndrome[2] -> c_x_syndrome[2];"
+        }
+      }
+    }
+  },
+  "error_correction_cycle": {
+    "default": "single_sequential",
+    "variants": {
+      "single_sequential": {
+        "description": "Sequential syndrome extraction, one round.",
+        "fault_tolerant": false,
+        "steps": [
+          {
+            "measurement": "sequential"
+          }
+        ]
+      },
+      "repeated_sequential": {
+        "description": "Sequential syndrome extraction, d rounds.",
+        "fault_tolerant": false,
+        "steps": [
+          {
+            "measurement": "sequential",
+            "repeat": {
+              "ref": "code.d"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "decoder_config": {
+    "tesseract": {}
+  },
+  "properties": {
+    "author": "Haiqu",
+    "creator": "derived from steane_7_1_3.qecx (qecx-generator generate_steane_code.py)",
+    "license": "CC-BY-4.0",
+    "description": "The Steane code [[7,1,3]] in stabilizer form, built from the [7,4,3] Hamming code. Its six stabilizer generators are the three X-type checks followed by the three Z-type checks on the same supports, each of weight 4, so H, S and CNOT are transversal. It is the triangular color code at distance 3.",
+    "references": [
+      {
+        "key": "steane_1996",
+        "title": "Error correcting codes in quantum theory",
+        "doi": "10.1103/PhysRevLett.77.793",
+        "note": "Defines the [[7,1,3]] Steane code",
+        "authors": "A. M. Steane",
+        "year": 1996
+      },
+      {
+        "key": "peham_2025_mqt_qecc",
+        "title": "Automated Synthesis of Fault-Tolerant State Preparation Circuits for Quantum Error-Correction Codes",
+        "doi": "10.1103/PRXQuantum.6.020330",
+        "arxiv": "2408.11894",
+        "note": "Gate-optimal Clifford synthesis used by state_preparation.0.mqt_optimal",
+        "authors": "T. Peham, L. Schmid, L. Berent, M. Müller, and R. Wille",
+        "year": 2025
+      },
+      {
+        "key": "mqt_qecc",
+        "title": "MQT QECC - A tool for Quantum Error Correcting Codes",
+        "url": "https://github.com/munich-quantum-toolkit/qecc",
+        "note": "MQT-QECC software providing the gate-optimal synthesis used by state_preparation.0.mqt_optimal"
+      }
+    ]
+  }
+}

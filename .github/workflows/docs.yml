@@ -1,0 +1,48 @@
+# Publishes the docs site to GitHub Pages from each release tag. Run it by hand
+# to republish without a release.
+name: Docs
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time, and never cancel one that has started.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history and tags, so the docs show the released version.
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Dependency groups need pip 25.1 or newer.
+      - run: python -m pip install -U pip
+      - run: pip install ".[viewer]" --group docs
+      # Warnings fail the build (the Makefile's html target).
+      - run: make -C docs html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/_build/dirhtml
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

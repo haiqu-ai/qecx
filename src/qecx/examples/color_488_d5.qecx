@@ -1,0 +1,886 @@
+{
+  "qec_version": "0.1",
+  "code": {
+    "name": "Distance-5 Triangular 4.8.8 Color Code",
+    "code_type": "css",
+    "n": 17,
+    "k": 1,
+    "d": 5,
+    "H_X": {
+      "rows": [
+        [1, 2, 5, 6],
+        [3, 4, 7, 8],
+        [0, 1, 5, 9],
+        [5, 6, 9, 10],
+        [2, 3, 6, 7, 10, 11, 13, 14],
+        [7, 8, 11, 12],
+        [13, 14, 15, 16],
+        [11, 12, 14, 16]
+      ],
+      "shape": [8, 17]
+    },
+    "H_Z": {
+      "rows": [
+        [1, 2, 5, 6],
+        [3, 4, 7, 8],
+        [0, 1, 5, 9],
+        [5, 6, 9, 10],
+        [2, 3, 6, 7, 10, 11, 13, 14],
+        [7, 8, 11, 12],
+        [13, 14, 15, 16],
+        [11, 12, 14, 16]
+      ],
+      "shape": [8, 17]
+    },
+    "logical_operators": {
+      "X": ["XXXXXIIIIIIIIIIII"],
+      "Z": ["ZZZZZIIIIIIIIIIII"]
+    }
+  },
+  "register_template": {
+    "per_code_block": {
+      "data_qreg": {
+        "size": 17,
+        "purpose": "logical_data"
+      },
+      "ancilla_qregs": {
+        "syndrome": {
+          "size": 8,
+          "purpose": "syndrome"
+        }
+      }
+    }
+  },
+  "operations": {
+    "state_preparation": {
+      "0": {
+        "default": "css_encoder",
+        "variants": {
+          "css_encoder": {
+            "description": "Preparation of |0_L> with a CSS encoder obtained by Gaussian elimination on H_X. Not fault-tolerant: the encoder is unverified.",
+            "fault_tolerant": false,
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[17] q_data;\nh q_data[0];\nh q_data[1];\nh q_data[2];\nh q_data[3];\nh q_data[5];\nh q_data[7];\nh q_data[11];\nh q_data[13];\ncx q_data[0], q_data[4];\ncx q_data[0], q_data[8];\ncx q_data[0], q_data[9];\ncx q_data[0], q_data[10];\ncx q_data[0], q_data[12];\ncx q_data[0], q_data[14];\ncx q_data[0], q_data[15];\ncx q_data[1], q_data[4];\ncx q_data[1], q_data[6];\ncx q_data[1], q_data[8];\ncx q_data[1], q_data[9];\ncx q_data[1], q_data[12];\ncx q_data[1], q_data[14];\ncx q_data[1], q_data[15];\ncx q_data[2], q_data[4];\ncx q_data[2], q_data[6];\ncx q_data[2], q_data[8];\ncx q_data[2], q_data[10];\ncx q_data[2], q_data[12];\ncx q_data[2], q_data[14];\ncx q_data[2], q_data[15];\ncx q_data[3], q_data[4];\ncx q_data[3], q_data[14];\ncx q_data[3], q_data[16];\ncx q_data[5], q_data[6];\ncx q_data[5], q_data[9];\ncx q_data[5], q_data[10];\ncx q_data[7], q_data[8];\ncx q_data[7], q_data[14];\ncx q_data[7], q_data[16];\ncx q_data[11], q_data[12];\ncx q_data[11], q_data[14];\ncx q_data[11], q_data[16];\ncx q_data[13], q_data[14];\ncx q_data[13], q_data[15];\ncx q_data[13], q_data[16];"
+          },
+          "mqt_heuristic": {
+            "description": "Preparation of |0_L> with a circuit from MQT QECC heuristic synthesis. Not fault-tolerant: the circuit is unverified.",
+            "fault_tolerant": false,
+            "references": ["peham_2025_mqt_qecc", "mqt_qecc"],
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[17] q_data;\nh q_data[0];\nh q_data[1];\nh q_data[3];\nh q_data[4];\nh q_data[5];\nh q_data[7];\nh q_data[14];\nh q_data[15];\ncx q_data[3], q_data[11];\ncx q_data[14], q_data[16];\ncx q_data[11], q_data[13];\ncx q_data[7], q_data[12];\ncx q_data[5], q_data[9];\ncx q_data[3], q_data[10];\ncx q_data[1], q_data[2];\ncx q_data[15], q_data[13];\ncx q_data[14], q_data[12];\ncx q_data[11], q_data[2];\ncx q_data[9], q_data[10];\ncx q_data[7], q_data[8];\ncx q_data[5], q_data[6];\ncx q_data[4], q_data[3];\ncx q_data[0], q_data[1];\ncx q_data[15], q_data[16];\ncx q_data[4], q_data[8];\ncx q_data[0], q_data[9];\ncx q_data[12], q_data[11];\ncx q_data[13], q_data[14];\ncx q_data[3], q_data[7];\ncx q_data[2], q_data[6];\ncx q_data[1], q_data[5];"
+          },
+          "reset_and_project": {
+            "description": "Preparation of |0_L> by projection: every data qubit is reset, every X check is measured through one ancilla, and the Z correction given by the syndrome is applied. Not fault-tolerant: the syndrome is measured once.",
+            "fault_tolerant": false,
+            "syndrome_cregs": [
+              {
+                "name": "c_synd",
+                "source": "H_X"
+              }
+            ],
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              },
+              "a_synd": {
+                "scope": "scratch",
+                "size": 8
+              }
+            },
+            "cregs": {
+              "c_synd": {
+                "scope": "output",
+                "size": 8,
+                "purpose": "syndrome"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[8] c_synd;\nqubit[17] q_data;\nqubit[8] a_synd;\nreset q_data[0];\nreset q_data[1];\nreset q_data[2];\nreset q_data[3];\nreset q_data[4];\nreset q_data[5];\nreset q_data[6];\nreset q_data[7];\nreset q_data[8];\nreset q_data[9];\nreset q_data[10];\nreset q_data[11];\nreset q_data[12];\nreset q_data[13];\nreset q_data[14];\nreset q_data[15];\nreset q_data[16];\nreset a_synd[0];\nreset a_synd[1];\nreset a_synd[2];\nreset a_synd[3];\nreset a_synd[4];\nreset a_synd[5];\nreset a_synd[6];\nreset a_synd[7];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_synd[0], a_synd[1], a_synd[2], a_synd[3], a_synd[4], a_synd[5], a_synd[6], a_synd[7];\nh a_synd[0];\nh a_synd[1];\nh a_synd[2];\nh a_synd[3];\nh a_synd[4];\nh a_synd[5];\nh a_synd[6];\nh a_synd[7];\ncx a_synd[0], q_data[1];\ncx a_synd[0], q_data[2];\ncx a_synd[0], q_data[5];\ncx a_synd[0], q_data[6];\ncx a_synd[1], q_data[3];\ncx a_synd[1], q_data[4];\ncx a_synd[1], q_data[7];\ncx a_synd[1], q_data[8];\ncx a_synd[2], q_data[0];\ncx a_synd[2], q_data[1];\ncx a_synd[2], q_data[5];\ncx a_synd[2], q_data[9];\ncx a_synd[3], q_data[5];\ncx a_synd[3], q_data[6];\ncx a_synd[3], q_data[9];\ncx a_synd[3], q_data[10];\ncx a_synd[4], q_data[2];\ncx a_synd[4], q_data[3];\ncx a_synd[4], q_data[6];\ncx a_synd[4], q_data[7];\ncx a_synd[4], q_data[10];\ncx a_synd[4], q_data[11];\ncx a_synd[4], q_data[13];\ncx a_synd[4], q_data[14];\ncx a_synd[5], q_data[7];\ncx a_synd[5], q_data[8];\ncx a_synd[5], q_data[11];\ncx a_synd[5], q_data[12];\ncx a_synd[6], q_data[13];\ncx a_synd[6], q_data[14];\ncx a_synd[6], q_data[15];\ncx a_synd[6], q_data[16];\ncx a_synd[7], q_data[11];\ncx a_synd[7], q_data[12];\ncx a_synd[7], q_data[14];\ncx a_synd[7], q_data[16];\nh a_synd[0];\nh a_synd[1];\nh a_synd[2];\nh a_synd[3];\nh a_synd[4];\nh a_synd[5];\nh a_synd[6];\nh a_synd[7];\nc_synd[0] = measure a_synd[0];\nc_synd[1] = measure a_synd[1];\nc_synd[2] = measure a_synd[2];\nc_synd[3] = measure a_synd[3];\nc_synd[4] = measure a_synd[4];\nc_synd[5] = measure a_synd[5];\nc_synd[6] = measure a_synd[6];\nc_synd[7] = measure a_synd[7];\nif (c_synd[0]) {\n  z q_data[0];\n}\nif (c_synd[1]) {\n  z q_data[0];\n}\nif (c_synd[2]) {\n  z q_data[0];\n}\nif (c_synd[4]) {\n  z q_data[0];\n}\nif (c_synd[6]) {\n  z q_data[0];\n}\nif (c_synd[7]) {\n  z q_data[0];\n}\nif (c_synd[0]) {\n  z q_data[1];\n}\nif (c_synd[1]) {\n  z q_data[1];\n}\nif (c_synd[3]) {\n  z q_data[1];\n}\nif (c_synd[4]) {\n  z q_data[1];\n}\nif (c_synd[6]) {\n  z q_data[1];\n}\nif (c_synd[7]) {\n  z q_data[1];\n}\nif (c_synd[1]) {\n  z q_data[2];\n}\nif (c_synd[4]) {\n  z q_data[2];\n}\nif (c_synd[6]) {\n  z q_data[2];\n}\nif (c_synd[7]) {\n  z q_data[2];\n}\nif (c_synd[1]) {\n  z q_data[3];\n}\nif (c_synd[5]) {\n  z q_data[3];\n}\nif (c_synd[7]) {\n  z q_data[3];\n}\nif (c_synd[3]) {\n  z q_data[5];\n}\nif (c_synd[5]) {\n  z q_data[7];\n}\nif (c_synd[7]) {\n  z q_data[7];\n}\nif (c_synd[7]) {\n  z q_data[11];\n}\nif (c_synd[6]) {\n  z q_data[13];\n}"
+          }
+        }
+      },
+      "+": {
+        "default": "css_encoder_conjugate",
+        "variants": {
+          "css_encoder_conjugate": {
+            "description": "Preparation of |+_L> with the same CSS encoder applied to H_X extended by the logical X support. Not fault-tolerant: the encoder is unverified.",
+            "fault_tolerant": false,
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[17] q_data;\nh q_data[0];\nh q_data[1];\nh q_data[2];\nh q_data[3];\nh q_data[4];\nh q_data[5];\nh q_data[7];\nh q_data[11];\nh q_data[13];\ncx q_data[0], q_data[9];\ncx q_data[0], q_data[10];\ncx q_data[0], q_data[14];\ncx q_data[0], q_data[16];\ncx q_data[1], q_data[6];\ncx q_data[1], q_data[9];\ncx q_data[1], q_data[14];\ncx q_data[1], q_data[16];\ncx q_data[2], q_data[6];\ncx q_data[2], q_data[10];\ncx q_data[2], q_data[14];\ncx q_data[2], q_data[16];\ncx q_data[3], q_data[8];\ncx q_data[3], q_data[12];\ncx q_data[3], q_data[14];\ncx q_data[3], q_data[15];\ncx q_data[4], q_data[8];\ncx q_data[4], q_data[12];\ncx q_data[4], q_data[15];\ncx q_data[4], q_data[16];\ncx q_data[5], q_data[6];\ncx q_data[5], q_data[9];\ncx q_data[5], q_data[10];\ncx q_data[7], q_data[8];\ncx q_data[7], q_data[14];\ncx q_data[7], q_data[16];\ncx q_data[11], q_data[12];\ncx q_data[11], q_data[14];\ncx q_data[11], q_data[16];\ncx q_data[13], q_data[14];\ncx q_data[13], q_data[15];\ncx q_data[13], q_data[16];"
+          }
+        }
+      }
+    },
+    "reset": {
+      "0": {
+        "default": "css_encoder",
+        "variants": {
+          "css_encoder": {
+            "description": "Reset of every data qubit followed by the preparation of |0_L> with a CSS encoder obtained by Gaussian elimination on H_X. Not fault-tolerant: the encoder is unverified.",
+            "fault_tolerant": false,
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[17] q_data;\nreset q_data[0];\nreset q_data[1];\nreset q_data[2];\nreset q_data[3];\nreset q_data[4];\nreset q_data[5];\nreset q_data[6];\nreset q_data[7];\nreset q_data[8];\nreset q_data[9];\nreset q_data[10];\nreset q_data[11];\nreset q_data[12];\nreset q_data[13];\nreset q_data[14];\nreset q_data[15];\nreset q_data[16];\nh q_data[0];\nh q_data[1];\nh q_data[2];\nh q_data[3];\nh q_data[5];\nh q_data[7];\nh q_data[11];\nh q_data[13];\ncx q_data[0], q_data[4];\ncx q_data[0], q_data[8];\ncx q_data[0], q_data[9];\ncx q_data[0], q_data[10];\ncx q_data[0], q_data[12];\ncx q_data[0], q_data[14];\ncx q_data[0], q_data[15];\ncx q_data[1], q_data[4];\ncx q_data[1], q_data[6];\ncx q_data[1], q_data[8];\ncx q_data[1], q_data[9];\ncx q_data[1], q_data[12];\ncx q_data[1], q_data[14];\ncx q_data[1], q_data[15];\ncx q_data[2], q_data[4];\ncx q_data[2], q_data[6];\ncx q_data[2], q_data[8];\ncx q_data[2], q_data[10];\ncx q_data[2], q_data[12];\ncx q_data[2], q_data[14];\ncx q_data[2], q_data[15];\ncx q_data[3], q_data[4];\ncx q_data[3], q_data[14];\ncx q_data[3], q_data[16];\ncx q_data[5], q_data[6];\ncx q_data[5], q_data[9];\ncx q_data[5], q_data[10];\ncx q_data[7], q_data[8];\ncx q_data[7], q_data[14];\ncx q_data[7], q_data[16];\ncx q_data[11], q_data[12];\ncx q_data[11], q_data[14];\ncx q_data[11], q_data[16];\ncx q_data[13], q_data[14];\ncx q_data[13], q_data[15];\ncx q_data[13], q_data[16];"
+          },
+          "reset_and_project": {
+            "description": "Reset to |0_L> by projection: every data qubit is reset, every X check is measured through one ancilla, and the Z correction given by the syndrome is applied. Not fault-tolerant: the syndrome is measured once.",
+            "fault_tolerant": false,
+            "syndrome_cregs": [
+              {
+                "name": "c_synd",
+                "source": "H_X",
+                "frame": "exit"
+              }
+            ],
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              },
+              "a_synd": {
+                "scope": "scratch",
+                "size": 8
+              }
+            },
+            "cregs": {
+              "c_synd": {
+                "scope": "output",
+                "size": 8,
+                "purpose": "syndrome"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[8] c_synd;\nqubit[17] q_data;\nqubit[8] a_synd;\nreset q_data[0];\nreset q_data[1];\nreset q_data[2];\nreset q_data[3];\nreset q_data[4];\nreset q_data[5];\nreset q_data[6];\nreset q_data[7];\nreset q_data[8];\nreset q_data[9];\nreset q_data[10];\nreset q_data[11];\nreset q_data[12];\nreset q_data[13];\nreset q_data[14];\nreset q_data[15];\nreset q_data[16];\nreset a_synd[0];\nreset a_synd[1];\nreset a_synd[2];\nreset a_synd[3];\nreset a_synd[4];\nreset a_synd[5];\nreset a_synd[6];\nreset a_synd[7];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_synd[0], a_synd[1], a_synd[2], a_synd[3], a_synd[4], a_synd[5], a_synd[6], a_synd[7];\nh a_synd[0];\nh a_synd[1];\nh a_synd[2];\nh a_synd[3];\nh a_synd[4];\nh a_synd[5];\nh a_synd[6];\nh a_synd[7];\ncx a_synd[0], q_data[1];\ncx a_synd[0], q_data[2];\ncx a_synd[0], q_data[5];\ncx a_synd[0], q_data[6];\ncx a_synd[1], q_data[3];\ncx a_synd[1], q_data[4];\ncx a_synd[1], q_data[7];\ncx a_synd[1], q_data[8];\ncx a_synd[2], q_data[0];\ncx a_synd[2], q_data[1];\ncx a_synd[2], q_data[5];\ncx a_synd[2], q_data[9];\ncx a_synd[3], q_data[5];\ncx a_synd[3], q_data[6];\ncx a_synd[3], q_data[9];\ncx a_synd[3], q_data[10];\ncx a_synd[4], q_data[2];\ncx a_synd[4], q_data[3];\ncx a_synd[4], q_data[6];\ncx a_synd[4], q_data[7];\ncx a_synd[4], q_data[10];\ncx a_synd[4], q_data[11];\ncx a_synd[4], q_data[13];\ncx a_synd[4], q_data[14];\ncx a_synd[5], q_data[7];\ncx a_synd[5], q_data[8];\ncx a_synd[5], q_data[11];\ncx a_synd[5], q_data[12];\ncx a_synd[6], q_data[13];\ncx a_synd[6], q_data[14];\ncx a_synd[6], q_data[15];\ncx a_synd[6], q_data[16];\ncx a_synd[7], q_data[11];\ncx a_synd[7], q_data[12];\ncx a_synd[7], q_data[14];\ncx a_synd[7], q_data[16];\nh a_synd[0];\nh a_synd[1];\nh a_synd[2];\nh a_synd[3];\nh a_synd[4];\nh a_synd[5];\nh a_synd[6];\nh a_synd[7];\nc_synd[0] = measure a_synd[0];\nc_synd[1] = measure a_synd[1];\nc_synd[2] = measure a_synd[2];\nc_synd[3] = measure a_synd[3];\nc_synd[4] = measure a_synd[4];\nc_synd[5] = measure a_synd[5];\nc_synd[6] = measure a_synd[6];\nc_synd[7] = measure a_synd[7];\nif (c_synd[0]) {\n  z q_data[0];\n}\nif (c_synd[1]) {\n  z q_data[0];\n}\nif (c_synd[2]) {\n  z q_data[0];\n}\nif (c_synd[4]) {\n  z q_data[0];\n}\nif (c_synd[6]) {\n  z q_data[0];\n}\nif (c_synd[7]) {\n  z q_data[0];\n}\nif (c_synd[0]) {\n  z q_data[1];\n}\nif (c_synd[1]) {\n  z q_data[1];\n}\nif (c_synd[3]) {\n  z q_data[1];\n}\nif (c_synd[4]) {\n  z q_data[1];\n}\nif (c_synd[6]) {\n  z q_data[1];\n}\nif (c_synd[7]) {\n  z q_data[1];\n}\nif (c_synd[1]) {\n  z q_data[2];\n}\nif (c_synd[4]) {\n  z q_data[2];\n}\nif (c_synd[6]) {\n  z q_data[2];\n}\nif (c_synd[7]) {\n  z q_data[2];\n}\nif (c_synd[1]) {\n  z q_data[3];\n}\nif (c_synd[5]) {\n  z q_data[3];\n}\nif (c_synd[7]) {\n  z q_data[3];\n}\nif (c_synd[3]) {\n  z q_data[5];\n}\nif (c_synd[5]) {\n  z q_data[7];\n}\nif (c_synd[7]) {\n  z q_data[7];\n}\nif (c_synd[7]) {\n  z q_data[11];\n}\nif (c_synd[6]) {\n  z q_data[13];\n}"
+          },
+          "mqt_heuristic": {
+            "description": "Reset of every data qubit followed by the preparation of |0_L> with a circuit from MQT QECC heuristic synthesis. Not fault-tolerant: the circuit is unverified.",
+            "fault_tolerant": false,
+            "references": ["peham_2025_mqt_qecc", "mqt_qecc"],
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[17] q_data;\nreset q_data[0];\nreset q_data[1];\nreset q_data[2];\nreset q_data[3];\nreset q_data[4];\nreset q_data[5];\nreset q_data[6];\nreset q_data[7];\nreset q_data[8];\nreset q_data[9];\nreset q_data[10];\nreset q_data[11];\nreset q_data[12];\nreset q_data[13];\nreset q_data[14];\nreset q_data[15];\nreset q_data[16];\nh q_data[0];\nh q_data[1];\nh q_data[3];\nh q_data[4];\nh q_data[5];\nh q_data[7];\nh q_data[14];\nh q_data[15];\ncx q_data[3], q_data[11];\ncx q_data[14], q_data[16];\ncx q_data[11], q_data[13];\ncx q_data[7], q_data[12];\ncx q_data[5], q_data[9];\ncx q_data[3], q_data[10];\ncx q_data[1], q_data[2];\ncx q_data[15], q_data[13];\ncx q_data[14], q_data[12];\ncx q_data[11], q_data[2];\ncx q_data[9], q_data[10];\ncx q_data[7], q_data[8];\ncx q_data[5], q_data[6];\ncx q_data[4], q_data[3];\ncx q_data[0], q_data[1];\ncx q_data[15], q_data[16];\ncx q_data[4], q_data[8];\ncx q_data[0], q_data[9];\ncx q_data[12], q_data[11];\ncx q_data[13], q_data[14];\ncx q_data[3], q_data[7];\ncx q_data[2], q_data[6];\ncx q_data[1], q_data[5];"
+          }
+        }
+      },
+      "+": {
+        "default": "css_encoder_conjugate",
+        "variants": {
+          "css_encoder_conjugate": {
+            "description": "Reset of every data qubit followed by the preparation of |+_L> with the same CSS encoder applied to H_X extended by the logical X support. Not fault-tolerant: the encoder is unverified.",
+            "fault_tolerant": false,
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[17] q_data;\nreset q_data[0];\nreset q_data[1];\nreset q_data[2];\nreset q_data[3];\nreset q_data[4];\nreset q_data[5];\nreset q_data[6];\nreset q_data[7];\nreset q_data[8];\nreset q_data[9];\nreset q_data[10];\nreset q_data[11];\nreset q_data[12];\nreset q_data[13];\nreset q_data[14];\nreset q_data[15];\nreset q_data[16];\nh q_data[0];\nh q_data[1];\nh q_data[2];\nh q_data[3];\nh q_data[4];\nh q_data[5];\nh q_data[7];\nh q_data[11];\nh q_data[13];\ncx q_data[0], q_data[9];\ncx q_data[0], q_data[10];\ncx q_data[0], q_data[14];\ncx q_data[0], q_data[16];\ncx q_data[1], q_data[6];\ncx q_data[1], q_data[9];\ncx q_data[1], q_data[14];\ncx q_data[1], q_data[16];\ncx q_data[2], q_data[6];\ncx q_data[2], q_data[10];\ncx q_data[2], q_data[14];\ncx q_data[2], q_data[16];\ncx q_data[3], q_data[8];\ncx q_data[3], q_data[12];\ncx q_data[3], q_data[14];\ncx q_data[3], q_data[15];\ncx q_data[4], q_data[8];\ncx q_data[4], q_data[12];\ncx q_data[4], q_data[15];\ncx q_data[4], q_data[16];\ncx q_data[5], q_data[6];\ncx q_data[5], q_data[9];\ncx q_data[5], q_data[10];\ncx q_data[7], q_data[8];\ncx q_data[7], q_data[14];\ncx q_data[7], q_data[16];\ncx q_data[11], q_data[12];\ncx q_data[11], q_data[14];\ncx q_data[11], q_data[16];\ncx q_data[13], q_data[14];\ncx q_data[13], q_data[15];\ncx q_data[13], q_data[16];"
+          }
+        }
+      }
+    },
+    "data_measurement": {
+      "Z": {
+        "default": "direct",
+        "variants": {
+          "direct": {
+            "description": "Z-basis measurement of every data qubit.",
+            "fault_tolerant": true,
+            "transversal_readout_cregs": [
+              {
+                "name": "c_data_meas",
+                "source": "H_Z"
+              }
+            ],
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "cregs": {
+              "c_data_meas": {
+                "scope": "output",
+                "size": 17,
+                "purpose": "logical_data"
+              }
+            },
+            "result_creg": "c_data_meas",
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[17] c_data_meas;\nqubit[17] q_data;\nc_data_meas[0] = measure q_data[0];\nc_data_meas[1] = measure q_data[1];\nc_data_meas[2] = measure q_data[2];\nc_data_meas[3] = measure q_data[3];\nc_data_meas[4] = measure q_data[4];\nc_data_meas[5] = measure q_data[5];\nc_data_meas[6] = measure q_data[6];\nc_data_meas[7] = measure q_data[7];\nc_data_meas[8] = measure q_data[8];\nc_data_meas[9] = measure q_data[9];\nc_data_meas[10] = measure q_data[10];\nc_data_meas[11] = measure q_data[11];\nc_data_meas[12] = measure q_data[12];\nc_data_meas[13] = measure q_data[13];\nc_data_meas[14] = measure q_data[14];\nc_data_meas[15] = measure q_data[15];\nc_data_meas[16] = measure q_data[16];"
+          }
+        }
+      }
+    },
+    "logical_gates": {
+      "x": [
+        {
+          "operands": [
+            {
+              "block": 0,
+              "logical_qubit": null
+            }
+          ],
+          "default": "transversal",
+          "variants": {
+            "transversal": {
+              "description": "Transversal logical X: Pauli X on each qubit of the logical X support.",
+              "fault_tolerant": true,
+              "references": ["bombin_martin_delgado_2006"],
+              "qregs": {
+                "q_data": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                }
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[17] q_data;\nx q_data[0];\nx q_data[1];\nx q_data[2];\nx q_data[3];\nx q_data[4];"
+            }
+          }
+        }
+      ],
+      "z": [
+        {
+          "operands": [
+            {
+              "block": 0,
+              "logical_qubit": null
+            }
+          ],
+          "default": "transversal",
+          "variants": {
+            "transversal": {
+              "description": "Transversal logical Z: Pauli Z on each qubit of the logical Z support.",
+              "fault_tolerant": true,
+              "references": ["bombin_martin_delgado_2006"],
+              "qregs": {
+                "q_data": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                }
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[17] q_data;\nz q_data[0];\nz q_data[1];\nz q_data[2];\nz q_data[3];\nz q_data[4];"
+            }
+          }
+        }
+      ],
+      "cx": [
+        {
+          "operands": [
+            {
+              "block": 0,
+              "logical_qubit": null,
+              "role": "control"
+            },
+            {
+              "block": 1,
+              "logical_qubit": null,
+              "role": "target"
+            }
+          ],
+          "default": "transversal",
+          "variants": {
+            "transversal": {
+              "description": "Transversal CNOT between two code blocks: one CNOT on each pair of corresponding qubits.",
+              "fault_tolerant": true,
+              "qregs": {
+                "q_data_ctrl": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                },
+                "q_data_tgt": {
+                  "scope": "block",
+                  "block_index": 1,
+                  "ref": "data_qreg"
+                }
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[17] q_data_ctrl;\nqubit[17] q_data_tgt;\ncx q_data_ctrl[0], q_data_tgt[0];\ncx q_data_ctrl[1], q_data_tgt[1];\ncx q_data_ctrl[2], q_data_tgt[2];\ncx q_data_ctrl[3], q_data_tgt[3];\ncx q_data_ctrl[4], q_data_tgt[4];\ncx q_data_ctrl[5], q_data_tgt[5];\ncx q_data_ctrl[6], q_data_tgt[6];\ncx q_data_ctrl[7], q_data_tgt[7];\ncx q_data_ctrl[8], q_data_tgt[8];\ncx q_data_ctrl[9], q_data_tgt[9];\ncx q_data_ctrl[10], q_data_tgt[10];\ncx q_data_ctrl[11], q_data_tgt[11];\ncx q_data_ctrl[12], q_data_tgt[12];\ncx q_data_ctrl[13], q_data_tgt[13];\ncx q_data_ctrl[14], q_data_tgt[14];\ncx q_data_ctrl[15], q_data_tgt[15];\ncx q_data_ctrl[16], q_data_tgt[16];"
+            }
+          }
+        }
+      ],
+      "h": [
+        {
+          "operands": [
+            {
+              "block": 0,
+              "logical_qubit": null
+            }
+          ],
+          "default": "transversal",
+          "variants": {
+            "transversal": {
+              "description": "Transversal Hadamard: H on every qubit. The code is self-dual, so the stabilizer group maps to itself.",
+              "fault_tolerant": true,
+              "references": ["bombin_martin_delgado_2006"],
+              "qregs": {
+                "q_data": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                }
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[17] q_data;\nh q_data[0];\nh q_data[1];\nh q_data[2];\nh q_data[3];\nh q_data[4];\nh q_data[5];\nh q_data[6];\nh q_data[7];\nh q_data[8];\nh q_data[9];\nh q_data[10];\nh q_data[11];\nh q_data[12];\nh q_data[13];\nh q_data[14];\nh q_data[15];\nh q_data[16];"
+            }
+          }
+        }
+      ],
+      "s": [
+        {
+          "operands": [
+            {
+              "block": 0,
+              "logical_qubit": null
+            }
+          ],
+          "default": "transversal",
+          "variants": {
+            "transversal": {
+              "description": "Transversal S: S on every qubit, which acts as logical S. Every face weight is a multiple of four, so the stabilizer group maps to itself.",
+              "fault_tolerant": true,
+              "references": ["bombin_martin_delgado_2006"],
+              "qregs": {
+                "q_data": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                }
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[17] q_data;\ns q_data[0];\ns q_data[1];\ns q_data[2];\ns q_data[3];\ns q_data[4];\ns q_data[5];\ns q_data[6];\ns q_data[7];\ns q_data[8];\ns q_data[9];\ns q_data[10];\ns q_data[11];\ns q_data[12];\ns q_data[13];\ns q_data[14];\ns q_data[15];\ns q_data[16];"
+            }
+          }
+        }
+      ]
+    },
+    "logical_measurement": {
+      "Z": [
+        {
+          "operands": [
+            {
+              "block": 0,
+              "logical_qubit": 0
+            }
+          ],
+          "default": "encoded_helper",
+          "variants": {
+            "encoded_helper": {
+              "description": "Non-destructive measurement of logical Z: a helper block in |0_L> takes a transversal CNOT from the data and is read out qubit by qubit. Not fault-tolerant: the helper block is unverified, and the result bit is the raw parity of that readout, with no correction applied.",
+              "fault_tolerant": false,
+              "transversal_readout_cregs": [
+                {
+                  "name": "c_check",
+                  "source": "H_Z",
+                  "block_index": 0
+                }
+              ],
+              "qregs": {
+                "q_data": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                },
+                "a_check": {
+                  "scope": "scratch",
+                  "size": 17
+                },
+                "a_result": {
+                  "scope": "scratch",
+                  "size": 1
+                }
+              },
+              "cregs": {
+                "c_check": {
+                  "scope": "output",
+                  "size": 17,
+                  "purpose": "transversal_readout"
+                },
+                "c_result": {
+                  "scope": "output",
+                  "size": 1,
+                  "purpose": "logical_measurement"
+                }
+              },
+              "result_creg": "c_result",
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[17] c_check;\nbit[1] c_result;\nqubit[17] q_data;\nqubit[17] a_check;\nqubit[1] a_result;\nreset a_check[0];\nreset a_check[1];\nreset a_check[2];\nreset a_check[3];\nreset a_check[4];\nreset a_check[5];\nreset a_check[6];\nreset a_check[7];\nreset a_check[8];\nreset a_check[9];\nreset a_check[10];\nreset a_check[11];\nreset a_check[12];\nreset a_check[13];\nreset a_check[14];\nreset a_check[15];\nreset a_check[16];\nh a_check[0];\nh a_check[1];\nh a_check[2];\nh a_check[3];\nh a_check[5];\nh a_check[7];\nh a_check[11];\nh a_check[13];\ncx a_check[0], a_check[4];\ncx a_check[0], a_check[8];\ncx a_check[0], a_check[9];\ncx a_check[0], a_check[10];\ncx a_check[0], a_check[12];\ncx a_check[0], a_check[14];\ncx a_check[0], a_check[15];\ncx a_check[1], a_check[4];\ncx a_check[1], a_check[6];\ncx a_check[1], a_check[8];\ncx a_check[1], a_check[9];\ncx a_check[1], a_check[12];\ncx a_check[1], a_check[14];\ncx a_check[1], a_check[15];\ncx a_check[2], a_check[4];\ncx a_check[2], a_check[6];\ncx a_check[2], a_check[8];\ncx a_check[2], a_check[10];\ncx a_check[2], a_check[12];\ncx a_check[2], a_check[14];\ncx a_check[2], a_check[15];\ncx a_check[3], a_check[4];\ncx a_check[3], a_check[14];\ncx a_check[3], a_check[16];\ncx a_check[5], a_check[6];\ncx a_check[5], a_check[9];\ncx a_check[5], a_check[10];\ncx a_check[7], a_check[8];\ncx a_check[7], a_check[14];\ncx a_check[7], a_check[16];\ncx a_check[11], a_check[12];\ncx a_check[11], a_check[14];\ncx a_check[11], a_check[16];\ncx a_check[13], a_check[14];\ncx a_check[13], a_check[15];\ncx a_check[13], a_check[16];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_check[0], a_check[1], a_check[2], a_check[3], a_check[4], a_check[5], a_check[6], a_check[7], a_check[8], a_check[9], a_check[10], a_check[11], a_check[12], a_check[13], a_check[14], a_check[15], a_check[16], a_result[0];\ncx q_data[0], a_check[0];\ncx q_data[1], a_check[1];\ncx q_data[2], a_check[2];\ncx q_data[3], a_check[3];\ncx q_data[4], a_check[4];\ncx q_data[5], a_check[5];\ncx q_data[6], a_check[6];\ncx q_data[7], a_check[7];\ncx q_data[8], a_check[8];\ncx q_data[9], a_check[9];\ncx q_data[10], a_check[10];\ncx q_data[11], a_check[11];\ncx q_data[12], a_check[12];\ncx q_data[13], a_check[13];\ncx q_data[14], a_check[14];\ncx q_data[15], a_check[15];\ncx q_data[16], a_check[16];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_check[0], a_check[1], a_check[2], a_check[3], a_check[4], a_check[5], a_check[6], a_check[7], a_check[8], a_check[9], a_check[10], a_check[11], a_check[12], a_check[13], a_check[14], a_check[15], a_check[16], a_result[0];\nc_check[0] = measure a_check[0];\nc_check[1] = measure a_check[1];\nc_check[2] = measure a_check[2];\nc_check[3] = measure a_check[3];\nc_check[4] = measure a_check[4];\nc_check[5] = measure a_check[5];\nc_check[6] = measure a_check[6];\nc_check[7] = measure a_check[7];\nc_check[8] = measure a_check[8];\nc_check[9] = measure a_check[9];\nc_check[10] = measure a_check[10];\nc_check[11] = measure a_check[11];\nc_check[12] = measure a_check[12];\nc_check[13] = measure a_check[13];\nc_check[14] = measure a_check[14];\nc_check[15] = measure a_check[15];\nc_check[16] = measure a_check[16];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_check[0], a_check[1], a_check[2], a_check[3], a_check[4], a_check[5], a_check[6], a_check[7], a_check[8], a_check[9], a_check[10], a_check[11], a_check[12], a_check[13], a_check[14], a_check[15], a_check[16], a_result[0];\nreset a_result[0];\nif (c_check[0]) {\n  x a_result[0];\n}\nif (c_check[1]) {\n  x a_result[0];\n}\nif (c_check[2]) {\n  x a_result[0];\n}\nif (c_check[3]) {\n  x a_result[0];\n}\nif (c_check[4]) {\n  x a_result[0];\n}\nc_result[0] = measure a_result[0];"
+            },
+            "bare_ancilla_with_z_checks": {
+              "description": "Non-destructive measurement of logical Z through one bare ancilla, followed by a measurement of every Z check through one ancilla each. Not fault-tolerant: every measurement uses a single bare ancilla.",
+              "fault_tolerant": false,
+              "syndrome_cregs": [
+                {
+                  "name": "c_z_checks",
+                  "source": "H_Z",
+                  "block_index": 0
+                }
+              ],
+              "qregs": {
+                "q_data": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                },
+                "a_meas": {
+                  "scope": "scratch",
+                  "size": 1
+                },
+                "a_check": {
+                  "scope": "scratch",
+                  "size": 8
+                }
+              },
+              "cregs": {
+                "c_result": {
+                  "scope": "output",
+                  "size": 1,
+                  "purpose": "logical_measurement"
+                },
+                "c_z_checks": {
+                  "scope": "output",
+                  "size": 8,
+                  "purpose": "syndrome"
+                }
+              },
+              "result_creg": "c_result",
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[1] c_result;\nbit[8] c_z_checks;\nqubit[17] q_data;\nqubit[1] a_meas;\nqubit[8] a_check;\nreset a_meas[0];\nh a_meas[0];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_meas[0], a_check[0], a_check[1], a_check[2], a_check[3], a_check[4], a_check[5], a_check[6], a_check[7];\ncz a_meas[0], q_data[0];\ncz a_meas[0], q_data[1];\ncz a_meas[0], q_data[2];\ncz a_meas[0], q_data[3];\ncz a_meas[0], q_data[4];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_meas[0], a_check[0], a_check[1], a_check[2], a_check[3], a_check[4], a_check[5], a_check[6], a_check[7];\nh a_meas[0];\nc_result[0] = measure a_meas[0];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_meas[0], a_check[0], a_check[1], a_check[2], a_check[3], a_check[4], a_check[5], a_check[6], a_check[7];\nreset a_check[0];\ncx q_data[1], a_check[0];\ncx q_data[2], a_check[0];\ncx q_data[5], a_check[0];\ncx q_data[6], a_check[0];\nc_z_checks[0] = measure a_check[0];\nreset a_check[1];\ncx q_data[3], a_check[1];\ncx q_data[4], a_check[1];\ncx q_data[7], a_check[1];\ncx q_data[8], a_check[1];\nc_z_checks[1] = measure a_check[1];\nreset a_check[2];\ncx q_data[0], a_check[2];\ncx q_data[1], a_check[2];\ncx q_data[5], a_check[2];\ncx q_data[9], a_check[2];\nc_z_checks[2] = measure a_check[2];\nreset a_check[3];\ncx q_data[5], a_check[3];\ncx q_data[6], a_check[3];\ncx q_data[9], a_check[3];\ncx q_data[10], a_check[3];\nc_z_checks[3] = measure a_check[3];\nreset a_check[4];\ncx q_data[2], a_check[4];\ncx q_data[3], a_check[4];\ncx q_data[6], a_check[4];\ncx q_data[7], a_check[4];\ncx q_data[10], a_check[4];\ncx q_data[11], a_check[4];\ncx q_data[13], a_check[4];\ncx q_data[14], a_check[4];\nc_z_checks[4] = measure a_check[4];\nreset a_check[5];\ncx q_data[7], a_check[5];\ncx q_data[8], a_check[5];\ncx q_data[11], a_check[5];\ncx q_data[12], a_check[5];\nc_z_checks[5] = measure a_check[5];\nreset a_check[6];\ncx q_data[13], a_check[6];\ncx q_data[14], a_check[6];\ncx q_data[15], a_check[6];\ncx q_data[16], a_check[6];\nc_z_checks[6] = measure a_check[6];\nreset a_check[7];\ncx q_data[11], a_check[7];\ncx q_data[12], a_check[7];\ncx q_data[14], a_check[7];\ncx q_data[16], a_check[7];\nc_z_checks[7] = measure a_check[7];"
+            }
+          }
+        }
+      ]
+    },
+    "syndrome_measurement": {
+      "default": "sequential",
+      "variants": {
+        "sequential": {
+          "description": "Sequential syndrome extraction with one ancilla per check. Not fault-tolerant: hook errors from the single bare ancilla per check reduce the circuit-level distance below d.",
+          "fault_tolerant": false,
+          "syndrome_cregs": [
+            {
+              "name": "c_z_syndrome",
+              "source": "H_Z"
+            },
+            {
+              "name": "c_x_syndrome",
+              "source": "H_X"
+            }
+          ],
+          "qregs": {
+            "q_data": {
+              "scope": "block",
+              "ref": "data_qreg"
+            },
+            "a_syndrome": {
+              "scope": "block",
+              "ref": "syndrome"
+            }
+          },
+          "cregs": {
+            "c_z_syndrome": {
+              "scope": "output",
+              "size": 8,
+              "purpose": "syndrome"
+            },
+            "c_x_syndrome": {
+              "scope": "output",
+              "size": 8,
+              "purpose": "syndrome"
+            }
+          },
+          "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[8] c_z_syndrome;\nbit[8] c_x_syndrome;\nqubit[17] q_data;\nqubit[8] a_syndrome;\nreset a_syndrome[0];\ncx q_data[1], a_syndrome[0];\ncx q_data[2], a_syndrome[0];\ncx q_data[5], a_syndrome[0];\ncx q_data[6], a_syndrome[0];\nc_z_syndrome[0] = measure a_syndrome[0];\nreset a_syndrome[1];\ncx q_data[3], a_syndrome[1];\ncx q_data[4], a_syndrome[1];\ncx q_data[7], a_syndrome[1];\ncx q_data[8], a_syndrome[1];\nc_z_syndrome[1] = measure a_syndrome[1];\nreset a_syndrome[2];\ncx q_data[0], a_syndrome[2];\ncx q_data[1], a_syndrome[2];\ncx q_data[5], a_syndrome[2];\ncx q_data[9], a_syndrome[2];\nc_z_syndrome[2] = measure a_syndrome[2];\nreset a_syndrome[3];\ncx q_data[5], a_syndrome[3];\ncx q_data[6], a_syndrome[3];\ncx q_data[9], a_syndrome[3];\ncx q_data[10], a_syndrome[3];\nc_z_syndrome[3] = measure a_syndrome[3];\nreset a_syndrome[4];\ncx q_data[2], a_syndrome[4];\ncx q_data[3], a_syndrome[4];\ncx q_data[6], a_syndrome[4];\ncx q_data[7], a_syndrome[4];\ncx q_data[10], a_syndrome[4];\ncx q_data[11], a_syndrome[4];\ncx q_data[13], a_syndrome[4];\ncx q_data[14], a_syndrome[4];\nc_z_syndrome[4] = measure a_syndrome[4];\nreset a_syndrome[5];\ncx q_data[7], a_syndrome[5];\ncx q_data[8], a_syndrome[5];\ncx q_data[11], a_syndrome[5];\ncx q_data[12], a_syndrome[5];\nc_z_syndrome[5] = measure a_syndrome[5];\nreset a_syndrome[6];\ncx q_data[13], a_syndrome[6];\ncx q_data[14], a_syndrome[6];\ncx q_data[15], a_syndrome[6];\ncx q_data[16], a_syndrome[6];\nc_z_syndrome[6] = measure a_syndrome[6];\nreset a_syndrome[7];\ncx q_data[11], a_syndrome[7];\ncx q_data[12], a_syndrome[7];\ncx q_data[14], a_syndrome[7];\ncx q_data[16], a_syndrome[7];\nc_z_syndrome[7] = measure a_syndrome[7];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\nreset a_syndrome[0];\nh a_syndrome[0];\ncx a_syndrome[0], q_data[1];\ncx a_syndrome[0], q_data[2];\ncx a_syndrome[0], q_data[5];\ncx a_syndrome[0], q_data[6];\nh a_syndrome[0];\nc_x_syndrome[0] = measure a_syndrome[0];\nreset a_syndrome[1];\nh a_syndrome[1];\ncx a_syndrome[1], q_data[3];\ncx a_syndrome[1], q_data[4];\ncx a_syndrome[1], q_data[7];\ncx a_syndrome[1], q_data[8];\nh a_syndrome[1];\nc_x_syndrome[1] = measure a_syndrome[1];\nreset a_syndrome[2];\nh a_syndrome[2];\ncx a_syndrome[2], q_data[0];\ncx a_syndrome[2], q_data[1];\ncx a_syndrome[2], q_data[5];\ncx a_syndrome[2], q_data[9];\nh a_syndrome[2];\nc_x_syndrome[2] = measure a_syndrome[2];\nreset a_syndrome[3];\nh a_syndrome[3];\ncx a_syndrome[3], q_data[5];\ncx a_syndrome[3], q_data[6];\ncx a_syndrome[3], q_data[9];\ncx a_syndrome[3], q_data[10];\nh a_syndrome[3];\nc_x_syndrome[3] = measure a_syndrome[3];\nreset a_syndrome[4];\nh a_syndrome[4];\ncx a_syndrome[4], q_data[2];\ncx a_syndrome[4], q_data[3];\ncx a_syndrome[4], q_data[6];\ncx a_syndrome[4], q_data[7];\ncx a_syndrome[4], q_data[10];\ncx a_syndrome[4], q_data[11];\ncx a_syndrome[4], q_data[13];\ncx a_syndrome[4], q_data[14];\nh a_syndrome[4];\nc_x_syndrome[4] = measure a_syndrome[4];\nreset a_syndrome[5];\nh a_syndrome[5];\ncx a_syndrome[5], q_data[7];\ncx a_syndrome[5], q_data[8];\ncx a_syndrome[5], q_data[11];\ncx a_syndrome[5], q_data[12];\nh a_syndrome[5];\nc_x_syndrome[5] = measure a_syndrome[5];\nreset a_syndrome[6];\nh a_syndrome[6];\ncx a_syndrome[6], q_data[13];\ncx a_syndrome[6], q_data[14];\ncx a_syndrome[6], q_data[15];\ncx a_syndrome[6], q_data[16];\nh a_syndrome[6];\nc_x_syndrome[6] = measure a_syndrome[6];\nreset a_syndrome[7];\nh a_syndrome[7];\ncx a_syndrome[7], q_data[11];\ncx a_syndrome[7], q_data[12];\ncx a_syndrome[7], q_data[14];\ncx a_syndrome[7], q_data[16];\nh a_syndrome[7];\nc_x_syndrome[7] = measure a_syndrome[7];"
+        },
+        "parallel": {
+          "description": "Parallel syndrome extraction with the Landahl-Anderson-Rice schedule: an X round then a Z round of eight CNOT layers each, at a depth independent of d. Not fault-tolerant: hook errors from the single bare ancilla per check reduce the circuit-level distance below d.",
+          "fault_tolerant": false,
+          "references": ["landahl_anderson_rice_2011"],
+          "syndrome_cregs": [
+            {
+              "name": "c_x_syndrome",
+              "source": "H_X"
+            },
+            {
+              "name": "c_z_syndrome",
+              "source": "H_Z"
+            }
+          ],
+          "qregs": {
+            "q_data": {
+              "scope": "block",
+              "ref": "data_qreg"
+            },
+            "a_syndrome": {
+              "scope": "block",
+              "ref": "syndrome"
+            }
+          },
+          "cregs": {
+            "c_x_syndrome": {
+              "scope": "output",
+              "size": 8,
+              "purpose": "syndrome"
+            },
+            "c_z_syndrome": {
+              "scope": "output",
+              "size": 8,
+              "purpose": "syndrome"
+            }
+          },
+          "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[8] c_x_syndrome;\nbit[8] c_z_syndrome;\nqubit[17] q_data;\nqubit[8] a_syndrome;\nreset a_syndrome[0];\nreset a_syndrome[1];\nreset a_syndrome[2];\nreset a_syndrome[3];\nreset a_syndrome[4];\nreset a_syndrome[5];\nreset a_syndrome[6];\nreset a_syndrome[7];\nh a_syndrome[0];\nh a_syndrome[1];\nh a_syndrome[2];\nh a_syndrome[3];\nh a_syndrome[4];\nh a_syndrome[5];\nh a_syndrome[6];\nh a_syndrome[7];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\ncx a_syndrome[0], q_data[5];\ncx a_syndrome[1], q_data[7];\ncx a_syndrome[3], q_data[9];\ncx a_syndrome[4], q_data[13];\ncx a_syndrome[5], q_data[11];\ncx a_syndrome[6], q_data[15];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\ncx a_syndrome[0], q_data[6];\ncx a_syndrome[1], q_data[8];\ncx a_syndrome[3], q_data[10];\ncx a_syndrome[4], q_data[14];\ncx a_syndrome[5], q_data[12];\ncx a_syndrome[6], q_data[16];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\ncx a_syndrome[0], q_data[1];\ncx a_syndrome[1], q_data[3];\ncx a_syndrome[3], q_data[5];\ncx a_syndrome[4], q_data[10];\ncx a_syndrome[5], q_data[7];\ncx a_syndrome[6], q_data[13];\ncx a_syndrome[7], q_data[16];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\ncx a_syndrome[0], q_data[2];\ncx a_syndrome[1], q_data[4];\ncx a_syndrome[2], q_data[9];\ncx a_syndrome[3], q_data[6];\ncx a_syndrome[4], q_data[11];\ncx a_syndrome[5], q_data[8];\ncx a_syndrome[6], q_data[14];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\ncx a_syndrome[4], q_data[6];\ncx a_syndrome[7], q_data[14];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\ncx a_syndrome[2], q_data[5];\ncx a_syndrome[4], q_data[7];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\ncx a_syndrome[2], q_data[0];\ncx a_syndrome[4], q_data[2];\ncx a_syndrome[7], q_data[11];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\ncx a_syndrome[2], q_data[1];\ncx a_syndrome[4], q_data[3];\ncx a_syndrome[7], q_data[12];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\nh a_syndrome[0];\nh a_syndrome[1];\nh a_syndrome[2];\nh a_syndrome[3];\nh a_syndrome[4];\nh a_syndrome[5];\nh a_syndrome[6];\nh a_syndrome[7];\nc_x_syndrome[0] = measure a_syndrome[0];\nc_x_syndrome[1] = measure a_syndrome[1];\nc_x_syndrome[2] = measure a_syndrome[2];\nc_x_syndrome[3] = measure a_syndrome[3];\nc_x_syndrome[4] = measure a_syndrome[4];\nc_x_syndrome[5] = measure a_syndrome[5];\nc_x_syndrome[6] = measure a_syndrome[6];\nc_x_syndrome[7] = measure a_syndrome[7];\nreset a_syndrome[0];\nreset a_syndrome[1];\nreset a_syndrome[2];\nreset a_syndrome[3];\nreset a_syndrome[4];\nreset a_syndrome[5];\nreset a_syndrome[6];\nreset a_syndrome[7];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\ncx q_data[5], a_syndrome[0];\ncx q_data[7], a_syndrome[1];\ncx q_data[9], a_syndrome[3];\ncx q_data[13], a_syndrome[4];\ncx q_data[11], a_syndrome[5];\ncx q_data[15], a_syndrome[6];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\ncx q_data[6], a_syndrome[0];\ncx q_data[8], a_syndrome[1];\ncx q_data[10], a_syndrome[3];\ncx q_data[14], a_syndrome[4];\ncx q_data[12], a_syndrome[5];\ncx q_data[16], a_syndrome[6];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\ncx q_data[1], a_syndrome[0];\ncx q_data[3], a_syndrome[1];\ncx q_data[5], a_syndrome[3];\ncx q_data[10], a_syndrome[4];\ncx q_data[7], a_syndrome[5];\ncx q_data[13], a_syndrome[6];\ncx q_data[16], a_syndrome[7];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\ncx q_data[2], a_syndrome[0];\ncx q_data[4], a_syndrome[1];\ncx q_data[9], a_syndrome[2];\ncx q_data[6], a_syndrome[3];\ncx q_data[11], a_syndrome[4];\ncx q_data[8], a_syndrome[5];\ncx q_data[14], a_syndrome[6];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\ncx q_data[6], a_syndrome[4];\ncx q_data[14], a_syndrome[7];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\ncx q_data[5], a_syndrome[2];\ncx q_data[7], a_syndrome[4];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\ncx q_data[0], a_syndrome[2];\ncx q_data[2], a_syndrome[4];\ncx q_data[11], a_syndrome[7];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\ncx q_data[1], a_syndrome[2];\ncx q_data[3], a_syndrome[4];\ncx q_data[12], a_syndrome[7];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_syndrome[0], a_syndrome[1], a_syndrome[2], a_syndrome[3], a_syndrome[4], a_syndrome[5], a_syndrome[6], a_syndrome[7];\nc_z_syndrome[0] = measure a_syndrome[0];\nc_z_syndrome[1] = measure a_syndrome[1];\nc_z_syndrome[2] = measure a_syndrome[2];\nc_z_syndrome[3] = measure a_syndrome[3];\nc_z_syndrome[4] = measure a_syndrome[4];\nc_z_syndrome[5] = measure a_syndrome[5];\nc_z_syndrome[6] = measure a_syndrome[6];\nc_z_syndrome[7] = measure a_syndrome[7];"
+        },
+        "steane_ec": {
+          "description": "Steane-style syndrome extraction: a |+_L> block and a |0_L> block are coupled to the data by transversal CNOTs and read out qubit by qubit, which gives the Z and the X syndrome. Not fault-tolerant: the ancilla blocks are unverified.",
+          "fault_tolerant": false,
+          "references": ["steane_1997_active_stabilization"],
+          "transversal_readout_cregs": [
+            {
+              "name": "c_x",
+              "source": "H_Z"
+            },
+            {
+              "name": "c_z",
+              "source": "H_X"
+            }
+          ],
+          "qregs": {
+            "q_data": {
+              "scope": "block",
+              "ref": "data_qreg"
+            },
+            "a_x": {
+              "scope": "scratch",
+              "size": 17
+            },
+            "a_z": {
+              "scope": "scratch",
+              "size": 17
+            }
+          },
+          "cregs": {
+            "c_x": {
+              "scope": "output",
+              "size": 17,
+              "purpose": "transversal_readout"
+            },
+            "c_z": {
+              "scope": "output",
+              "size": 17,
+              "purpose": "transversal_readout"
+            }
+          },
+          "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[17] c_x;\nbit[17] c_z;\nqubit[17] q_data;\nqubit[17] a_x;\nqubit[17] a_z;\nreset a_x[0];\nreset a_x[1];\nreset a_x[2];\nreset a_x[3];\nreset a_x[4];\nreset a_x[5];\nreset a_x[6];\nreset a_x[7];\nreset a_x[8];\nreset a_x[9];\nreset a_x[10];\nreset a_x[11];\nreset a_x[12];\nreset a_x[13];\nreset a_x[14];\nreset a_x[15];\nreset a_x[16];\nh a_x[0];\nh a_x[1];\nh a_x[2];\nh a_x[3];\nh a_x[5];\nh a_x[7];\nh a_x[11];\nh a_x[13];\ncx a_x[0], a_x[4];\ncx a_x[0], a_x[8];\ncx a_x[0], a_x[9];\ncx a_x[0], a_x[10];\ncx a_x[0], a_x[12];\ncx a_x[0], a_x[14];\ncx a_x[0], a_x[15];\ncx a_x[1], a_x[4];\ncx a_x[1], a_x[6];\ncx a_x[1], a_x[8];\ncx a_x[1], a_x[9];\ncx a_x[1], a_x[12];\ncx a_x[1], a_x[14];\ncx a_x[1], a_x[15];\ncx a_x[2], a_x[4];\ncx a_x[2], a_x[6];\ncx a_x[2], a_x[8];\ncx a_x[2], a_x[10];\ncx a_x[2], a_x[12];\ncx a_x[2], a_x[14];\ncx a_x[2], a_x[15];\ncx a_x[3], a_x[4];\ncx a_x[3], a_x[14];\ncx a_x[3], a_x[16];\ncx a_x[5], a_x[6];\ncx a_x[5], a_x[9];\ncx a_x[5], a_x[10];\ncx a_x[7], a_x[8];\ncx a_x[7], a_x[14];\ncx a_x[7], a_x[16];\ncx a_x[11], a_x[12];\ncx a_x[11], a_x[14];\ncx a_x[11], a_x[16];\ncx a_x[13], a_x[14];\ncx a_x[13], a_x[15];\ncx a_x[13], a_x[16];\nh a_x[0];\nh a_x[1];\nh a_x[2];\nh a_x[3];\nh a_x[4];\nh a_x[5];\nh a_x[6];\nh a_x[7];\nh a_x[8];\nh a_x[9];\nh a_x[10];\nh a_x[11];\nh a_x[12];\nh a_x[13];\nh a_x[14];\nh a_x[15];\nh a_x[16];\nreset a_z[0];\nreset a_z[1];\nreset a_z[2];\nreset a_z[3];\nreset a_z[4];\nreset a_z[5];\nreset a_z[6];\nreset a_z[7];\nreset a_z[8];\nreset a_z[9];\nreset a_z[10];\nreset a_z[11];\nreset a_z[12];\nreset a_z[13];\nreset a_z[14];\nreset a_z[15];\nreset a_z[16];\nh a_z[0];\nh a_z[1];\nh a_z[2];\nh a_z[3];\nh a_z[5];\nh a_z[7];\nh a_z[11];\nh a_z[13];\ncx a_z[0], a_z[4];\ncx a_z[0], a_z[8];\ncx a_z[0], a_z[9];\ncx a_z[0], a_z[10];\ncx a_z[0], a_z[12];\ncx a_z[0], a_z[14];\ncx a_z[0], a_z[15];\ncx a_z[1], a_z[4];\ncx a_z[1], a_z[6];\ncx a_z[1], a_z[8];\ncx a_z[1], a_z[9];\ncx a_z[1], a_z[12];\ncx a_z[1], a_z[14];\ncx a_z[1], a_z[15];\ncx a_z[2], a_z[4];\ncx a_z[2], a_z[6];\ncx a_z[2], a_z[8];\ncx a_z[2], a_z[10];\ncx a_z[2], a_z[12];\ncx a_z[2], a_z[14];\ncx a_z[2], a_z[15];\ncx a_z[3], a_z[4];\ncx a_z[3], a_z[14];\ncx a_z[3], a_z[16];\ncx a_z[5], a_z[6];\ncx a_z[5], a_z[9];\ncx a_z[5], a_z[10];\ncx a_z[7], a_z[8];\ncx a_z[7], a_z[14];\ncx a_z[7], a_z[16];\ncx a_z[11], a_z[12];\ncx a_z[11], a_z[14];\ncx a_z[11], a_z[16];\ncx a_z[13], a_z[14];\ncx a_z[13], a_z[15];\ncx a_z[13], a_z[16];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_x[0], a_x[1], a_x[2], a_x[3], a_x[4], a_x[5], a_x[6], a_x[7], a_x[8], a_x[9], a_x[10], a_x[11], a_x[12], a_x[13], a_x[14], a_x[15], a_x[16], a_z[0], a_z[1], a_z[2], a_z[3], a_z[4], a_z[5], a_z[6], a_z[7], a_z[8], a_z[9], a_z[10], a_z[11], a_z[12], a_z[13], a_z[14], a_z[15], a_z[16];\ncx q_data[0], a_x[0];\ncx q_data[1], a_x[1];\ncx q_data[2], a_x[2];\ncx q_data[3], a_x[3];\ncx q_data[4], a_x[4];\ncx q_data[5], a_x[5];\ncx q_data[6], a_x[6];\ncx q_data[7], a_x[7];\ncx q_data[8], a_x[8];\ncx q_data[9], a_x[9];\ncx q_data[10], a_x[10];\ncx q_data[11], a_x[11];\ncx q_data[12], a_x[12];\ncx q_data[13], a_x[13];\ncx q_data[14], a_x[14];\ncx q_data[15], a_x[15];\ncx q_data[16], a_x[16];\nc_x[0] = measure a_x[0];\nc_x[1] = measure a_x[1];\nc_x[2] = measure a_x[2];\nc_x[3] = measure a_x[3];\nc_x[4] = measure a_x[4];\nc_x[5] = measure a_x[5];\nc_x[6] = measure a_x[6];\nc_x[7] = measure a_x[7];\nc_x[8] = measure a_x[8];\nc_x[9] = measure a_x[9];\nc_x[10] = measure a_x[10];\nc_x[11] = measure a_x[11];\nc_x[12] = measure a_x[12];\nc_x[13] = measure a_x[13];\nc_x[14] = measure a_x[14];\nc_x[15] = measure a_x[15];\nc_x[16] = measure a_x[16];\ncx a_z[0], q_data[0];\ncx a_z[1], q_data[1];\ncx a_z[2], q_data[2];\ncx a_z[3], q_data[3];\ncx a_z[4], q_data[4];\ncx a_z[5], q_data[5];\ncx a_z[6], q_data[6];\ncx a_z[7], q_data[7];\ncx a_z[8], q_data[8];\ncx a_z[9], q_data[9];\ncx a_z[10], q_data[10];\ncx a_z[11], q_data[11];\ncx a_z[12], q_data[12];\ncx a_z[13], q_data[13];\ncx a_z[14], q_data[14];\ncx a_z[15], q_data[15];\ncx a_z[16], q_data[16];\nh a_z[0];\nh a_z[1];\nh a_z[2];\nh a_z[3];\nh a_z[4];\nh a_z[5];\nh a_z[6];\nh a_z[7];\nh a_z[8];\nh a_z[9];\nh a_z[10];\nh a_z[11];\nh a_z[12];\nh a_z[13];\nh a_z[14];\nh a_z[15];\nh a_z[16];\nc_z[0] = measure a_z[0];\nc_z[1] = measure a_z[1];\nc_z[2] = measure a_z[2];\nc_z[3] = measure a_z[3];\nc_z[4] = measure a_z[4];\nc_z[5] = measure a_z[5];\nc_z[6] = measure a_z[6];\nc_z[7] = measure a_z[7];\nc_z[8] = measure a_z[8];\nc_z[9] = measure a_z[9];\nc_z[10] = measure a_z[10];\nc_z[11] = measure a_z[11];\nc_z[12] = measure a_z[12];\nc_z[13] = measure a_z[13];\nc_z[14] = measure a_z[14];\nc_z[15] = measure a_z[15];\nc_z[16] = measure a_z[16];"
+        },
+        "knill_ec": {
+          "description": "Knill-style error correction by teleportation: the data block is Bell-measured against one half of a logical Bell pair and the state continues on the other half, which is swapped back into the data register. Not fault-tolerant: the Bell pair is unverified.",
+          "fault_tolerant": false,
+          "references": ["knill_2005_noisy_devices"],
+          "transversal_readout_cregs": [
+            {
+              "name": "c_1",
+              "source": "H_Z"
+            },
+            {
+              "name": "c_2",
+              "source": "H_X"
+            }
+          ],
+          "qregs": {
+            "q_data": {
+              "scope": "block",
+              "ref": "data_qreg"
+            },
+            "a_1": {
+              "scope": "scratch",
+              "size": 17
+            },
+            "a_2": {
+              "scope": "scratch",
+              "size": 17
+            }
+          },
+          "cregs": {
+            "c_1": {
+              "scope": "output",
+              "size": 17,
+              "purpose": "transversal_readout"
+            },
+            "c_2": {
+              "scope": "output",
+              "size": 17,
+              "purpose": "transversal_readout"
+            }
+          },
+          "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[17] c_1;\nbit[17] c_2;\nqubit[17] q_data;\nqubit[17] a_1;\nqubit[17] a_2;\nreset a_1[0];\nreset a_1[1];\nreset a_1[2];\nreset a_1[3];\nreset a_1[4];\nreset a_1[5];\nreset a_1[6];\nreset a_1[7];\nreset a_1[8];\nreset a_1[9];\nreset a_1[10];\nreset a_1[11];\nreset a_1[12];\nreset a_1[13];\nreset a_1[14];\nreset a_1[15];\nreset a_1[16];\nreset a_2[0];\nreset a_2[1];\nreset a_2[2];\nreset a_2[3];\nreset a_2[4];\nreset a_2[5];\nreset a_2[6];\nreset a_2[7];\nreset a_2[8];\nreset a_2[9];\nreset a_2[10];\nreset a_2[11];\nreset a_2[12];\nreset a_2[13];\nreset a_2[14];\nreset a_2[15];\nreset a_2[16];\nh a_1[0];\nh a_1[1];\nh a_1[2];\nh a_1[3];\nh a_1[5];\nh a_1[7];\nh a_1[11];\nh a_1[13];\ncx a_1[0], a_1[4];\ncx a_1[0], a_1[8];\ncx a_1[0], a_1[9];\ncx a_1[0], a_1[10];\ncx a_1[0], a_1[12];\ncx a_1[0], a_1[14];\ncx a_1[0], a_1[15];\ncx a_1[1], a_1[4];\ncx a_1[1], a_1[6];\ncx a_1[1], a_1[8];\ncx a_1[1], a_1[9];\ncx a_1[1], a_1[12];\ncx a_1[1], a_1[14];\ncx a_1[1], a_1[15];\ncx a_1[2], a_1[4];\ncx a_1[2], a_1[6];\ncx a_1[2], a_1[8];\ncx a_1[2], a_1[10];\ncx a_1[2], a_1[12];\ncx a_1[2], a_1[14];\ncx a_1[2], a_1[15];\ncx a_1[3], a_1[4];\ncx a_1[3], a_1[14];\ncx a_1[3], a_1[16];\ncx a_1[5], a_1[6];\ncx a_1[5], a_1[9];\ncx a_1[5], a_1[10];\ncx a_1[7], a_1[8];\ncx a_1[7], a_1[14];\ncx a_1[7], a_1[16];\ncx a_1[11], a_1[12];\ncx a_1[11], a_1[14];\ncx a_1[11], a_1[16];\ncx a_1[13], a_1[14];\ncx a_1[13], a_1[15];\ncx a_1[13], a_1[16];\nh a_1[0];\nh a_1[1];\nh a_1[2];\nh a_1[3];\nh a_1[4];\nh a_1[5];\nh a_1[6];\nh a_1[7];\nh a_1[8];\nh a_1[9];\nh a_1[10];\nh a_1[11];\nh a_1[12];\nh a_1[13];\nh a_1[14];\nh a_1[15];\nh a_1[16];\nh a_2[0];\nh a_2[1];\nh a_2[2];\nh a_2[3];\nh a_2[5];\nh a_2[7];\nh a_2[11];\nh a_2[13];\ncx a_2[0], a_2[4];\ncx a_2[0], a_2[8];\ncx a_2[0], a_2[9];\ncx a_2[0], a_2[10];\ncx a_2[0], a_2[12];\ncx a_2[0], a_2[14];\ncx a_2[0], a_2[15];\ncx a_2[1], a_2[4];\ncx a_2[1], a_2[6];\ncx a_2[1], a_2[8];\ncx a_2[1], a_2[9];\ncx a_2[1], a_2[12];\ncx a_2[1], a_2[14];\ncx a_2[1], a_2[15];\ncx a_2[2], a_2[4];\ncx a_2[2], a_2[6];\ncx a_2[2], a_2[8];\ncx a_2[2], a_2[10];\ncx a_2[2], a_2[12];\ncx a_2[2], a_2[14];\ncx a_2[2], a_2[15];\ncx a_2[3], a_2[4];\ncx a_2[3], a_2[14];\ncx a_2[3], a_2[16];\ncx a_2[5], a_2[6];\ncx a_2[5], a_2[9];\ncx a_2[5], a_2[10];\ncx a_2[7], a_2[8];\ncx a_2[7], a_2[14];\ncx a_2[7], a_2[16];\ncx a_2[11], a_2[12];\ncx a_2[11], a_2[14];\ncx a_2[11], a_2[16];\ncx a_2[13], a_2[14];\ncx a_2[13], a_2[15];\ncx a_2[13], a_2[16];\ncx a_1[0], a_2[0];\ncx a_1[1], a_2[1];\ncx a_1[2], a_2[2];\ncx a_1[3], a_2[3];\ncx a_1[4], a_2[4];\ncx a_1[5], a_2[5];\ncx a_1[6], a_2[6];\ncx a_1[7], a_2[7];\ncx a_1[8], a_2[8];\ncx a_1[9], a_2[9];\ncx a_1[10], a_2[10];\ncx a_1[11], a_2[11];\ncx a_1[12], a_2[12];\ncx a_1[13], a_2[13];\ncx a_1[14], a_2[14];\ncx a_1[15], a_2[15];\ncx a_1[16], a_2[16];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], q_data[7], q_data[8], q_data[9], q_data[10], q_data[11], q_data[12], q_data[13], q_data[14], q_data[15], q_data[16], a_1[0], a_1[1], a_1[2], a_1[3], a_1[4], a_1[5], a_1[6], a_1[7], a_1[8], a_1[9], a_1[10], a_1[11], a_1[12], a_1[13], a_1[14], a_1[15], a_1[16], a_2[0], a_2[1], a_2[2], a_2[3], a_2[4], a_2[5], a_2[6], a_2[7], a_2[8], a_2[9], a_2[10], a_2[11], a_2[12], a_2[13], a_2[14], a_2[15], a_2[16];\ncx q_data[0], a_1[0];\ncx q_data[1], a_1[1];\ncx q_data[2], a_1[2];\ncx q_data[3], a_1[3];\ncx q_data[4], a_1[4];\ncx q_data[5], a_1[5];\ncx q_data[6], a_1[6];\ncx q_data[7], a_1[7];\ncx q_data[8], a_1[8];\ncx q_data[9], a_1[9];\ncx q_data[10], a_1[10];\ncx q_data[11], a_1[11];\ncx q_data[12], a_1[12];\ncx q_data[13], a_1[13];\ncx q_data[14], a_1[14];\ncx q_data[15], a_1[15];\ncx q_data[16], a_1[16];\nc_1[0] = measure a_1[0];\nc_1[1] = measure a_1[1];\nc_1[2] = measure a_1[2];\nc_1[3] = measure a_1[3];\nc_1[4] = measure a_1[4];\nc_1[5] = measure a_1[5];\nc_1[6] = measure a_1[6];\nc_1[7] = measure a_1[7];\nc_1[8] = measure a_1[8];\nc_1[9] = measure a_1[9];\nc_1[10] = measure a_1[10];\nc_1[11] = measure a_1[11];\nc_1[12] = measure a_1[12];\nc_1[13] = measure a_1[13];\nc_1[14] = measure a_1[14];\nc_1[15] = measure a_1[15];\nc_1[16] = measure a_1[16];\nh q_data[0];\nh q_data[1];\nh q_data[2];\nh q_data[3];\nh q_data[4];\nh q_data[5];\nh q_data[6];\nh q_data[7];\nh q_data[8];\nh q_data[9];\nh q_data[10];\nh q_data[11];\nh q_data[12];\nh q_data[13];\nh q_data[14];\nh q_data[15];\nh q_data[16];\nc_2[0] = measure q_data[0];\nc_2[1] = measure q_data[1];\nc_2[2] = measure q_data[2];\nc_2[3] = measure q_data[3];\nc_2[4] = measure q_data[4];\nc_2[5] = measure q_data[5];\nc_2[6] = measure q_data[6];\nc_2[7] = measure q_data[7];\nc_2[8] = measure q_data[8];\nc_2[9] = measure q_data[9];\nc_2[10] = measure q_data[10];\nc_2[11] = measure q_data[11];\nc_2[12] = measure q_data[12];\nc_2[13] = measure q_data[13];\nc_2[14] = measure q_data[14];\nc_2[15] = measure q_data[15];\nc_2[16] = measure q_data[16];\nbarrier a_2[0], a_2[1], a_2[2], a_2[3], a_2[4], a_2[5], a_2[6], a_2[7], a_2[8], a_2[9], a_2[10], a_2[11], a_2[12], a_2[13], a_2[14], a_2[15], a_2[16];\nif (c_1[0]) {\n  x a_2[0];\n}\nif (c_1[1]) {\n  x a_2[0];\n}\nif (c_1[2]) {\n  x a_2[0];\n}\nif (c_1[3]) {\n  x a_2[0];\n}\nif (c_1[4]) {\n  x a_2[0];\n}\nif (c_1[0]) {\n  x a_2[1];\n}\nif (c_1[1]) {\n  x a_2[1];\n}\nif (c_1[2]) {\n  x a_2[1];\n}\nif (c_1[3]) {\n  x a_2[1];\n}\nif (c_1[4]) {\n  x a_2[1];\n}\nif (c_1[0]) {\n  x a_2[2];\n}\nif (c_1[1]) {\n  x a_2[2];\n}\nif (c_1[2]) {\n  x a_2[2];\n}\nif (c_1[3]) {\n  x a_2[2];\n}\nif (c_1[4]) {\n  x a_2[2];\n}\nif (c_1[0]) {\n  x a_2[3];\n}\nif (c_1[1]) {\n  x a_2[3];\n}\nif (c_1[2]) {\n  x a_2[3];\n}\nif (c_1[3]) {\n  x a_2[3];\n}\nif (c_1[4]) {\n  x a_2[3];\n}\nif (c_1[0]) {\n  x a_2[4];\n}\nif (c_1[1]) {\n  x a_2[4];\n}\nif (c_1[2]) {\n  x a_2[4];\n}\nif (c_1[3]) {\n  x a_2[4];\n}\nif (c_1[4]) {\n  x a_2[4];\n}\nif (c_2[0]) {\n  z a_2[0];\n}\nif (c_2[1]) {\n  z a_2[0];\n}\nif (c_2[2]) {\n  z a_2[0];\n}\nif (c_2[3]) {\n  z a_2[0];\n}\nif (c_2[4]) {\n  z a_2[0];\n}\nif (c_2[0]) {\n  z a_2[1];\n}\nif (c_2[1]) {\n  z a_2[1];\n}\nif (c_2[2]) {\n  z a_2[1];\n}\nif (c_2[3]) {\n  z a_2[1];\n}\nif (c_2[4]) {\n  z a_2[1];\n}\nif (c_2[0]) {\n  z a_2[2];\n}\nif (c_2[1]) {\n  z a_2[2];\n}\nif (c_2[2]) {\n  z a_2[2];\n}\nif (c_2[3]) {\n  z a_2[2];\n}\nif (c_2[4]) {\n  z a_2[2];\n}\nif (c_2[0]) {\n  z a_2[3];\n}\nif (c_2[1]) {\n  z a_2[3];\n}\nif (c_2[2]) {\n  z a_2[3];\n}\nif (c_2[3]) {\n  z a_2[3];\n}\nif (c_2[4]) {\n  z a_2[3];\n}\nif (c_2[0]) {\n  z a_2[4];\n}\nif (c_2[1]) {\n  z a_2[4];\n}\nif (c_2[2]) {\n  z a_2[4];\n}\nif (c_2[3]) {\n  z a_2[4];\n}\nif (c_2[4]) {\n  z a_2[4];\n}\nswap a_2[0], q_data[0];\nswap a_2[1], q_data[1];\nswap a_2[2], q_data[2];\nswap a_2[3], q_data[3];\nswap a_2[4], q_data[4];\nswap a_2[5], q_data[5];\nswap a_2[6], q_data[6];\nswap a_2[7], q_data[7];\nswap a_2[8], q_data[8];\nswap a_2[9], q_data[9];\nswap a_2[10], q_data[10];\nswap a_2[11], q_data[11];\nswap a_2[12], q_data[12];\nswap a_2[13], q_data[13];\nswap a_2[14], q_data[14];\nswap a_2[15], q_data[15];\nswap a_2[16], q_data[16];"
+        }
+      }
+    }
+  },
+  "error_correction_cycle": {
+    "default": "single_sequential",
+    "variants": {
+      "single_sequential": {
+        "description": "Sequential syndrome extraction, one round.",
+        "fault_tolerant": false,
+        "steps": [
+          {
+            "measurement": "sequential"
+          }
+        ]
+      },
+      "repeated_sequential": {
+        "description": "Sequential syndrome extraction, d rounds.",
+        "fault_tolerant": false,
+        "steps": [
+          {
+            "measurement": "sequential",
+            "repeat": {
+              "ref": "code.d"
+            }
+          }
+        ]
+      },
+      "single_parallel": {
+        "description": "Parallel (Landahl-Anderson-Rice) syndrome extraction, one round.",
+        "fault_tolerant": false,
+        "references": ["landahl_anderson_rice_2011"],
+        "steps": [
+          {
+            "measurement": "parallel"
+          }
+        ]
+      },
+      "repeated_parallel": {
+        "description": "Parallel (Landahl-Anderson-Rice) syndrome extraction, d rounds.",
+        "fault_tolerant": false,
+        "references": ["landahl_anderson_rice_2011"],
+        "steps": [
+          {
+            "measurement": "parallel",
+            "repeat": {
+              "ref": "code.d"
+            }
+          }
+        ]
+      },
+      "steane": {
+        "description": "Steane-style syndrome extraction, one round.",
+        "fault_tolerant": false,
+        "references": ["steane_1997_active_stabilization"],
+        "steps": [
+          {
+            "measurement": "steane_ec"
+          }
+        ]
+      },
+      "knill": {
+        "description": "Knill-style error correction by teleportation, one round.",
+        "fault_tolerant": false,
+        "references": ["knill_2005_noisy_devices"],
+        "steps": [
+          {
+            "measurement": "knill_ec"
+          }
+        ]
+      }
+    }
+  },
+  "decoder_config": {
+    "tesseract": {},
+    "chromobius": {
+      "color": {
+        "H_X": {
+          "ref": "qubit_layout.cell_complex.faces.*.color"
+        },
+        "H_Z": {
+          "ref": "qubit_layout.cell_complex.faces.*.color"
+        }
+      }
+    }
+  },
+  "qubit_layout": {
+    "tiling_type": "4.8.8",
+    "topology": "planar",
+    "cell_complex": {
+      "num_vertices": 17,
+      "edges": [
+        [0, 1],
+        [0, 9],
+        [1, 2],
+        [1, 5],
+        [2, 3],
+        [2, 6],
+        [3, 4],
+        [3, 7],
+        [4, 8],
+        [5, 6],
+        [5, 9],
+        [6, 10],
+        [7, 8],
+        [7, 11],
+        [8, 12],
+        [9, 10],
+        [10, 13],
+        [11, 12],
+        [11, 14],
+        [12, 16],
+        [13, 14],
+        [13, 15],
+        [14, 16],
+        [15, 16]
+      ],
+      "faces": [
+        {
+          "vertices": [2, 6, 5, 1],
+          "color": 0
+        },
+        {
+          "vertices": [4, 8, 7, 3],
+          "color": 0
+        },
+        {
+          "vertices": [0, 1, 5, 9],
+          "color": 1
+        },
+        {
+          "vertices": [5, 6, 10, 9],
+          "color": 2
+        },
+        {
+          "vertices": [6, 2, 3, 7, 11, 14, 13, 10],
+          "color": 1
+        },
+        {
+          "vertices": [7, 8, 12, 11],
+          "color": 2
+        },
+        {
+          "vertices": [13, 14, 16, 15],
+          "color": 2
+        },
+        {
+          "vertices": [14, 11, 12, 16],
+          "color": 0
+        }
+      ]
+    },
+    "embedding": {
+      "dimension": 2,
+      "coordinate_type": "cartesian",
+      "vertex_coordinates": [
+        [0.0, 1.0],
+        [2.0, 1.0],
+        [6.0, 1.0],
+        [8.0, 1.0],
+        [12.0, 1.0],
+        [3.0, 2.0],
+        [5.0, 2.0],
+        [9.0, 2.0],
+        [11.0, 2.0],
+        [3.0, 4.0],
+        [5.0, 4.0],
+        [9.0, 4.0],
+        [11.0, 4.0],
+        [6.0, 5.0],
+        [8.0, 5.0],
+        [6.0, 7.0],
+        [8.0, 7.0]
+      ]
+    },
+    "qubit_placement": {
+      "data_qreg": {
+        "cell": "vertex",
+        "mapping": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+      },
+      "syndrome": {
+        "cell": "face",
+        "mapping": [0, 1, 2, 3, 4, 5, 6, 7]
+      }
+    }
+  },
+  "properties": {
+    "author": "Haiqu",
+    "creator": "qecx-generator (generate_color_code_488.py); python-qecx 0.1.dev30",
+    "license": "CC-BY-4.0",
+    "description": "Distance-5 triangular 4.8.8 color code [[17,1,5]]: a self-dual CSS code on a triangular patch with 8 faces (7 of weight 4, 1 of weight 8). Every face weight is a multiple of four, so H, S and CNOT are transversal.",
+    "references": [
+      {
+        "key": "bombin_martin_delgado_2006",
+        "title": "Topological quantum distillation",
+        "doi": "10.1103/PhysRevLett.97.180501",
+        "arxiv": "quant-ph/0605138",
+        "note": "Defines the color code family (primary reference)",
+        "authors": "H. Bombín and M. A. Martín-Delgado",
+        "year": 2006
+      },
+      {
+        "key": "landahl_anderson_rice_2011",
+        "title": "Fault-tolerant quantum computing with color codes",
+        "arxiv": "1108.5738",
+        "note": "Locality-respecting syndrome schedule used by syndrome_measurement.parallel",
+        "authors": "A. J. Landahl, J. T. Anderson, and P. R. Rice",
+        "year": 2011
+      },
+      {
+        "key": "gidney_jones_2023",
+        "title": "New circuits and an open source decoder for the color code",
+        "arxiv": "2312.08813",
+        "note": "Chromobius, which consumes the per-face color annotation emitted here",
+        "authors": "C. Gidney and C. Jones",
+        "year": 2023
+      },
+      {
+        "key": "peham_2025_mqt_qecc",
+        "title": "Automated Synthesis of Fault-Tolerant State Preparation Circuits for Quantum Error-Correction Codes",
+        "doi": "10.1103/PRXQuantum.6.020330",
+        "arxiv": "2408.11894",
+        "note": "MQT-QECC Clifford synthesis used by state_preparation.0.mqt_heuristic",
+        "authors": "T. Peham, L. Schmid, L. Berent, M. Müller, and R. Wille",
+        "year": 2025
+      },
+      {
+        "key": "mqt_qecc",
+        "title": "MQT QECC - A tool for Quantum Error Correcting Codes",
+        "url": "https://github.com/munich-quantum-toolkit/qecc",
+        "note": "Software used for state_preparation.0.mqt_heuristic"
+      },
+      {
+        "key": "steane_1997_active_stabilization",
+        "title": "Active stabilization, quantum computation, and quantum state synthesis",
+        "doi": "10.1103/PhysRevLett.78.2252",
+        "arxiv": "quant-ph/9611027",
+        "note": "Steane-style syndrome extraction through a logical ancilla",
+        "authors": "A. M. Steane",
+        "year": 1997
+      },
+      {
+        "key": "knill_2005_noisy_devices",
+        "title": "Quantum computing with realistically noisy devices",
+        "doi": "10.1038/nature03350",
+        "arxiv": "quant-ph/0410199",
+        "note": "Error correction by teleportation through a logical Bell pair",
+        "authors": "E. Knill",
+        "year": 2005
+      }
+    ]
+  }
+}

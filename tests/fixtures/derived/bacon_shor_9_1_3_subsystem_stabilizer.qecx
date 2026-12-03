@@ -1,0 +1,233 @@
+{
+  "qec_version": "0.1",
+  "code": {
+    "name": "Bacon-Shor Code",
+    "code_type": "subsystem_stabilizer",
+    "n": 9,
+    "k": 1,
+    "d": 3,
+    "stabilizer_generators": [
+      "XXXIIIXXX",
+      "IIIXXXXXX",
+      "ZIZZIZZIZ",
+      "IZZIZZIZZ"
+    ],
+    "gauge_generators": [
+      "XIIXIIIII",
+      "IXIIXIIII",
+      "IIXIIXIII",
+      "IIIXIIXII",
+      "IIIIXIIXI",
+      "IIIIIXIIX",
+      "ZZIIIIIII",
+      "IZZIIIIII",
+      "IIIZZIIII",
+      "IIIIZZIII",
+      "IIIIIIZZI",
+      "IIIIIIIZZ"
+    ],
+    "logical_operators": {
+      "X": [
+        "XXXIIIIII"
+      ],
+      "Z": [
+        "ZIIZIIZII"
+      ]
+    }
+  },
+  "register_template": {
+    "per_code_block": {
+      "data_qreg": {
+        "size": 9
+      },
+      "ancilla_qregs": {
+        "gauge": {
+          "size": 1,
+          "purpose": "syndrome"
+        }
+      }
+    }
+  },
+  "operations": {
+    "state_preparation": {
+      "0": {
+        "default": "column_ghz",
+        "variants": {
+          "column_ghz": {
+            "description": "FT preparation of the gauge-fixed |0_L>, a product of three X-basis cat states, one per grid column (Aliferis and Cross 2007, Eq. (5)): per column a Hadamard plus a CNOT ladder builds a GHZ triple, then a transversal Hadamard layer rotates all nine qubits (Egan et al. 2021, Fig. 2a, translated to this file's row-major qubit convention). The three GHZ triples never entangle with each other.",
+            "fault_tolerant": true,
+            "references": [
+              "aliferis_cross_2007",
+              "egan_2021"
+            ],
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[9] q_data;\n// column 0: qubits 0, 3, 6\nh q_data[0];\ncx q_data[0], q_data[3];\ncx q_data[3], q_data[6];\n// column 1: qubits 1, 4, 7\nh q_data[1];\ncx q_data[1], q_data[4];\ncx q_data[4], q_data[7];\n// column 2: qubits 2, 5, 8\nh q_data[2];\ncx q_data[2], q_data[5];\ncx q_data[5], q_data[8];\n// transversal Hadamard layer\nh q_data;"
+          }
+        }
+      }
+    },
+    "syndrome_measurement": {
+      "default": "bare_ancilla",
+      "variants": {
+        "bare_ancilla": {
+          "description": "Per-gauge two-qubit measurements with a single reused bare ancilla (Aliferis and Cross 2007, Fig. 2(a) for XX gauges, Fig. 2(b) for ZZ gauges), X gauges first and Z gauges second, each block in gauge_generators row order. Stabilizer values are products of three gauge outcomes (Eq. (4)).",
+          "fault_tolerant": true,
+          "references": [
+            "aliferis_cross_2007"
+          ],
+          "syndrome_cregs": [
+            {
+              "name": "c_x_gauge",
+              "source": "gauge_generators",
+              "indices": [0, 1, 2, 3, 4, 5]
+            },
+            {
+              "name": "c_z_gauge",
+              "source": "gauge_generators",
+              "indices": [6, 7, 8, 9, 10, 11]
+            }
+          ],
+          "qregs": {
+            "q_data": {
+              "scope": "block",
+              "ref": "data_qreg"
+            },
+            "a_gauge": {
+              "scope": "block",
+              "ref": "gauge"
+            }
+          },
+          "cregs": {
+            "c_x_gauge": {
+              "scope": "output",
+              "size": 6,
+              "purpose": "syndrome"
+            },
+            "c_z_gauge": {
+              "scope": "output",
+              "size": 6,
+              "purpose": "syndrome"
+            }
+          },
+          "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[9] q_data;\nqubit[1] a_gauge;\nbit[6] c_x_gauge;\nbit[6] c_z_gauge;\n// X gauge 0: qubits 0, 3\nreset a_gauge[0];\nh a_gauge[0];\ncx a_gauge[0], q_data[0];\ncx a_gauge[0], q_data[3];\nh a_gauge[0];\nmeasure a_gauge[0] -> c_x_gauge[0];\n// X gauge 1: qubits 1, 4\nreset a_gauge[0];\nh a_gauge[0];\ncx a_gauge[0], q_data[1];\ncx a_gauge[0], q_data[4];\nh a_gauge[0];\nmeasure a_gauge[0] -> c_x_gauge[1];\n// X gauge 2: qubits 2, 5\nreset a_gauge[0];\nh a_gauge[0];\ncx a_gauge[0], q_data[2];\ncx a_gauge[0], q_data[5];\nh a_gauge[0];\nmeasure a_gauge[0] -> c_x_gauge[2];\n// X gauge 3: qubits 3, 6\nreset a_gauge[0];\nh a_gauge[0];\ncx a_gauge[0], q_data[3];\ncx a_gauge[0], q_data[6];\nh a_gauge[0];\nmeasure a_gauge[0] -> c_x_gauge[3];\n// X gauge 4: qubits 4, 7\nreset a_gauge[0];\nh a_gauge[0];\ncx a_gauge[0], q_data[4];\ncx a_gauge[0], q_data[7];\nh a_gauge[0];\nmeasure a_gauge[0] -> c_x_gauge[4];\n// X gauge 5: qubits 5, 8\nreset a_gauge[0];\nh a_gauge[0];\ncx a_gauge[0], q_data[5];\ncx a_gauge[0], q_data[8];\nh a_gauge[0];\nmeasure a_gauge[0] -> c_x_gauge[5];\n// Z gauge 0: qubits 0, 1\nreset a_gauge[0];\ncx q_data[0], a_gauge[0];\ncx q_data[1], a_gauge[0];\nmeasure a_gauge[0] -> c_z_gauge[0];\n// Z gauge 1: qubits 1, 2\nreset a_gauge[0];\ncx q_data[1], a_gauge[0];\ncx q_data[2], a_gauge[0];\nmeasure a_gauge[0] -> c_z_gauge[1];\n// Z gauge 2: qubits 3, 4\nreset a_gauge[0];\ncx q_data[3], a_gauge[0];\ncx q_data[4], a_gauge[0];\nmeasure a_gauge[0] -> c_z_gauge[2];\n// Z gauge 3: qubits 4, 5\nreset a_gauge[0];\ncx q_data[4], a_gauge[0];\ncx q_data[5], a_gauge[0];\nmeasure a_gauge[0] -> c_z_gauge[3];\n// Z gauge 4: qubits 6, 7\nreset a_gauge[0];\ncx q_data[6], a_gauge[0];\ncx q_data[7], a_gauge[0];\nmeasure a_gauge[0] -> c_z_gauge[4];\n// Z gauge 5: qubits 7, 8\nreset a_gauge[0];\ncx q_data[7], a_gauge[0];\ncx q_data[8], a_gauge[0];\nmeasure a_gauge[0] -> c_z_gauge[5];"
+        }
+      }
+    },
+    "logical_gates": {
+      "x": [
+        {
+          "operands": [
+            {
+              "block": 0,
+              "logical_qubit": null
+            }
+          ],
+          "default": "first_row",
+          "variants": {
+            "first_row": {
+              "description": "Logical X as physical X on the first-row qubits 0, 1, 2; X_L = X0 X1 X2 (Aliferis and Cross 2007, p. 2).",
+              "fault_tolerant": true,
+              "references": [
+                "aliferis_cross_2007"
+              ],
+              "qregs": {
+                "q_data": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                }
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[9] q_data;\nx q_data[0];\nx q_data[1];\nx q_data[2];"
+            }
+          }
+        }
+      ]
+    },
+    "data_measurement": {
+      "Z": {
+        "default": "direct",
+        "variants": {
+          "direct": {
+            "description": "Destructive transversal Z-basis measurement of all nine data qubits (Egan et al. 2021, Methods, Error Correction Protocol); the raw logical Z value is the total parity, corrected when a reconstructed Z stabilizer is -1 (correction convention, not the discard variant).",
+            "fault_tolerant": false,
+            "references": [
+              "egan_2021"
+            ],
+            "result_creg": "c_data_meas",
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "cregs": {
+              "c_data_meas": {
+                "scope": "output",
+                "size": 9
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[9] q_data;\nbit[9] c_data_meas;\nmeasure q_data -> c_data_meas;"
+          }
+        }
+      }
+    }
+  },
+  "error_correction_cycle": {
+    "default": "single_round",
+    "variants": {
+      "single_round": {
+        "description": "One round of bare-ancilla gauge measurement.",
+        "fault_tolerant": false,
+        "steps": [
+          {
+            "measurement": "bare_ancilla"
+          }
+        ]
+      },
+      "repeated": {
+        "description": "d rounds of bare-ancilla gauge measurement.",
+        "fault_tolerant": true,
+        "steps": [
+          {
+            "measurement": "bare_ancilla",
+            "repeat": {
+              "ref": "code.d"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "properties": {
+    "creator": "Haiqu",
+    "references": [
+      {
+        "key": "bacon_2006",
+        "title": "Operator quantum error-correcting subsystems for self-correcting quantum memories",
+        "doi": "10.1103/PhysRevA.73.012340",
+        "arxiv": "quant-ph/0506023",
+        "note": "Defines the Bacon-Shor subsystem code family"
+      },
+      {
+        "key": "aliferis_cross_2007",
+        "title": "Subsystem fault tolerance with the Bacon-Shor code",
+        "doi": "10.1103/PhysRevLett.98.220502",
+        "arxiv": "quant-ph/0610063",
+        "note": "Exact convention match: Eq. (1) stabilizer group, Eq. (3) gauge group, p. 2 logicals; Fig. 2 gauge measurement circuits; Eq. (5) |0_L> state"
+      },
+      {
+        "key": "egan_2021",
+        "title": "Fault-tolerant control of an error-corrected qubit",
+        "doi": "10.1038/s41586-021-03928-y",
+        "arxiv": "2009.11482",
+        "note": "Fig. 2a FT preparation subcircuit and Methods readout protocol; transposed grid convention, translated to this file's layout"
+      }
+    ],
+    "description": "Bacon-Shor [[9,1,3]] subsystem code in subsystem-stabilizer form on a 3x3 grid with qubit_index = 3*row + col; X gauges are vertical pairs, Z gauges horizontal pairs, X_L the first row, Z_L the first column. Synthetic test fixture; circuits are transcribed from the cited references and are structurally valid by the format validator; physical correctness under simulation is not claimed."
+  }
+}

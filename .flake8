@@ -1,0 +1,15 @@
+[flake8]
+max-line-length = 130
+
+ignore = E241, W503, E203
+
+per-file-ignores =
+    # Import-related warnings.
+    */__init__.py:F401,F403,F405
+
+# Paths to exclude from linting
+exclude =
+    build/*,
+    dist/*,
+    .venv/*,
+    docs/*

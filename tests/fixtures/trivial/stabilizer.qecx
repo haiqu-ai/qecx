@@ -1,0 +1,207 @@
+{
+  "qec_version": "0.1",
+  "code": {
+    "code_type": "stabilizer",
+    "n": 2,
+    "k": 2,
+    "d": {"X": 1, "Z": 1},
+    "stabilizer_generators": [],
+    "logical_operators": {
+      "X": ["XI", "IX"],
+      "Z": ["ZI", "IZ"]
+    }
+  },
+  "register_template": {
+    "per_code_block": {
+      "data_qreg": {"size": 2, "purpose": "logical_data"},
+      "ancilla_qregs": {
+        "magic": {
+          "size": 1,
+          "purpose": "magic_state"
+        }
+      }
+    }
+  },
+  "operations": {
+    "state_preparation": {
+      "00": {
+        "default": "identity",
+        "variants": {
+          "identity": {
+            "description": "Logical |00> is physical |00>; reset both data qubits.",
+            "fault_tolerant": false,
+            "qregs": {"q_data": {"scope": "block", "ref": "data_qreg"}},
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nreset q_data[0];\nreset q_data[1];"
+          }
+        }
+      },
+      "11": {
+        "default": "identity",
+        "variants": {
+          "identity": {
+            "fault_tolerant": false,
+            "qregs": {"q_data": {"scope": "block", "ref": "data_qreg"}},
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nreset q_data[0];\nreset q_data[1];\nx q_data[0];\nx q_data[1];"
+          }
+        }
+      }
+    },
+    "syndrome_measurement": {
+      "default": "empty",
+      "variants": {
+        "empty": {
+          "description": "No stabilizer generators; identity round, no syndrome registers.",
+          "fault_tolerant": false,
+          "syndrome_cregs": [],
+          "qregs": {"q_data": {"scope": "block", "ref": "data_qreg"}},
+          "cregs": {},
+          "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nid q_data[0];\nid q_data[1];"
+        }
+      }
+    },
+    "logical_gates": {
+      "h": [
+        {
+          "operands": [{"block": 0, "logical_qubit": 0}],
+          "default": "plain",
+          "variants": {
+            "plain": {
+              "fault_tolerant": false,
+              "qregs": {"q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"}},
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nh q_data[0];"
+            }
+          }
+        }
+      ],
+      "s": [
+        {
+          "operands": [{"block": 0, "logical_qubit": 1}],
+          "default": "plain",
+          "variants": {
+            "plain": {
+              "fault_tolerant": false,
+              "qregs": {"q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"}},
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\ns q_data[1];"
+            }
+          }
+        }
+      ],
+      "cx": [
+        {
+          "operands": [
+            {"block": 0, "logical_qubit": 0, "role": "control"},
+            {"block": 0, "logical_qubit": 1, "role": "target"}
+          ],
+          "default": "plain",
+          "variants": {
+            "plain": {
+              "description": "Logical CX on the unencoded pair is the physical CX.",
+              "fault_tolerant": false,
+              "qregs": {"q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"}},
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\ncx q_data[0], q_data[1];"
+            }
+          }
+        }
+      ],
+      "t": [
+        {
+          "operands": [{"block": 0, "logical_qubit": 0}],
+          "default": "magic_state",
+          "variants": {
+            "plain": {
+              "description": "Logical T on the trivial code is the physical T; available directly, no resource needed.",
+              "fault_tolerant": false,
+              "qregs": {"q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"}},
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nt q_data[0];"
+            },
+            "magic_state": {
+              "description": "Coherent (catalytic) magic-state injection of T: prepare |A> = T|+> in the magic_state ancilla, CNOT data into it, discharge the byproduct with a coherent controlled-S (cp(pi/2)). Deterministic, no measurement or classical conditioning; the ancilla is returned to |A>.",
+              "fault_tolerant": false,
+              "references": ["zhou_leung_chuang_2000"],
+              "qregs": {
+                "q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"},
+                "q_magic": {"scope": "block", "block_index": 0, "ref": "magic"}
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nqubit[1] q_magic;\nreset q_magic[0];\nh q_magic[0];\nt q_magic[0];\ncx q_data[0], q_magic[0];\ncp(pi/2) q_magic[0], q_data[0];"
+            }
+          }
+        }
+      ]
+    },
+    "logical_measurement": {
+      "X": [
+        {
+          "operands": [{"block": 0, "logical_qubit": 0}],
+          "default": "bare_ancilla",
+          "variants": {
+            "bare_ancilla": {
+              "description": "Indirect measurement of logical X on qubit 0: verification ancilla in |+>, controlled-X onto the data qubit, X-basis ancilla readout.",
+              "fault_tolerant": false,
+              "qregs": {
+                "q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"},
+                "a_verify": {"scope": "scratch", "size": 1, "purpose": "verification"}
+              },
+              "cregs": {
+                "c_result": {"scope": "output", "size": 1, "purpose": "logical_measurement"}
+              },
+              "result_creg": "c_result",
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nqubit[1] a_verify;\nbit[1] c_result;\nreset a_verify[0];\nh a_verify[0];\ncx a_verify[0], q_data[0];\nh a_verify[0];\nc_result[0] = measure a_verify[0];"
+            }
+          }
+        }
+      ]
+    },
+    "data_measurement": {
+      "Z": {
+        "default": "direct",
+        "variants": {
+          "direct": {
+            "description": "Destructive Z readout of both data qubits.",
+            "fault_tolerant": false,
+            "qregs": {"q_data": {"scope": "block", "ref": "data_qreg"}},
+            "cregs": {"c_data": {"scope": "output", "size": 2}},
+            "result_creg": "c_data",
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nbit[2] c_data;\nc_data[0] = measure q_data[0];\nc_data[1] = measure q_data[1];"
+          }
+        }
+      },
+      "Y": {
+        "default": "rotated",
+        "variants": {
+          "rotated": {
+            "description": "Destructive Y readout: S+ then H rotates the Y eigenbasis to Z before measuring (0 -> +1 = |+i>, 1 -> -1 = |-i>).",
+            "fault_tolerant": false,
+            "qregs": {"q_data": {"scope": "block", "ref": "data_qreg"}},
+            "cregs": {"c_data": {"scope": "output", "size": 2, "purpose": "logical_data"}},
+            "result_creg": "c_data",
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nbit[2] c_data;\nsdg q_data[0];\nh q_data[0];\nsdg q_data[1];\nh q_data[1];\nc_data[0] = measure q_data[0];\nc_data[1] = measure q_data[1];"
+          }
+        }
+      }
+    }
+  },
+  "error_correction_cycle": {
+    "default": "single_round",
+    "variants": {
+      "single_round": {
+        "description": "One empty syndrome round, repeated code.n times via a parametric ref (code.d here is asymmetric, hence a dict, so it is not ref-resolvable to an integer).",
+        "fault_tolerant": false,
+        "steps": [{"measurement": "empty"}],
+        "repeat": {"ref": "code.n"}
+      }
+    }
+  },
+  "properties": {
+    "creator": "hand-written (qecx trivial all-surfaces fixture)",
+    "description": "Trivial [[2,2,1]] identity stabilizer code (no generators), asymmetric distance. Exercises the stabilizer code surface, magic-state purpose via coherent catalytic T-injection, an inherited (template) ancilla in a logical gate, Y-basis data measurement, and a single-qubit logical measurement. Identity-encoding circuits are self-evident; the injection follows its reference.",
+    "references": [
+      {
+        "key": "zhou_leung_chuang_2000",
+        "title": "Methodology for quantum logic gate construction",
+        "doi": "10.1103/PhysRevA.62.052316",
+        "arxiv": "quant-ph/0002039",
+        "note": "Coherent gate teleportation with a controlled byproduct correction (logical_gates.t magic_state variant)."
+      }
+    ]
+  }
+}

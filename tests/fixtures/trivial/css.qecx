@@ -1,0 +1,451 @@
+{
+  "qec_version": "0.1",
+  "code": {
+    "name": "Trivial [[2,2,1]] identity CSS code",
+    "code_type": "css",
+    "n": 2,
+    "k": 2,
+    "d": 1,
+    "H_X": [],
+    "H_Z": {
+      "rows": [],
+      "shape": [0, 2]
+    },
+    "logical_operators": {
+      "X": ["XI", "IX"],
+      "Z": ["ZI", "IZ"]
+    }
+  },
+  "register_template": {
+    "global": {
+      "ancilla_qregs": {
+        "verify_global": {
+          "size": 1,
+          "purpose": "verification"
+        }
+      },
+      "cregs": {
+        "scratchpad_global": {
+          "size": 1,
+          "purpose": "custom",
+          "purpose_description": "spare global classical bit, exercises the custom purpose plus purpose_description"
+        }
+      }
+    },
+    "per_code_block": {
+      "data_qreg": {
+        "size": 2,
+        "purpose": "logical_data"
+      },
+      "ancilla_qregs": {
+        "synd": {
+          "size": 1,
+          "purpose": "syndrome"
+        },
+        "flagq": {
+          "size": 1,
+          "purpose": "flag"
+        }
+      },
+      "cregs": {
+        "flagc": {
+          "size": 1,
+          "purpose": "flag"
+        }
+      }
+    }
+  },
+  "operations": {
+    "state_preparation": {
+      "00": {
+        "default": "prep",
+        "variants": {
+          "prep": {
+            "description": "Identity encoding: logical |00> is physical |00>; reset both data qubits.",
+            "fault_tolerant": false,
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nreset q_data[0];\nreset q_data[1];"
+          }
+        }
+      },
+      "01": {
+        "default": "prep",
+        "variants": {
+          "prep": {
+            "description": "Identity encoding: logical |01> is physical |01>; reset then X on data qubit 1.",
+            "fault_tolerant": false,
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nreset q_data[0];\nreset q_data[1];\nx q_data[1];"
+          }
+        }
+      },
+      "+-": {
+        "default": "prep",
+        "variants": {
+          "prep": {
+            "fault_tolerant": true,
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nreset q_data[0];\nreset q_data[1];\nh q_data[0];\nx q_data[1];\nh q_data[1];"
+          }
+        }
+      },
+      "ij": {
+        "default": "prep",
+        "variants": {
+          "prep": {
+            "description": "Logical |+i>|-i>: |+i> = S H |0>, |-i> = S H |1>.",
+            "fault_tolerant": false,
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nreset q_data[0];\nreset q_data[1];\nh q_data[0];\ns q_data[0];\nx q_data[1];\nh q_data[1];\ns q_data[1];"
+          }
+        }
+      }
+    },
+    "reset": {
+      "00": {
+        "default": "to_zero",
+        "variants": {
+          "to_zero": {
+            "description": "Reset both data qubits to |0>.",
+            "fault_tolerant": false,
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nreset q_data[0];\nreset q_data[1];"
+          }
+        }
+      }
+    },
+    "syndrome_measurement": {
+      "default": "empty",
+      "variants": {
+        "empty": {
+          "description": "No stabilizer generators; one round measures nothing (identity on data, no syndrome registers).",
+          "fault_tolerant": false,
+          "syndrome_cregs": [],
+          "qregs": {
+            "q_data": {
+              "scope": "block",
+              "ref": "data_qreg"
+            }
+          },
+          "cregs": {},
+          "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nid q_data[0];\nid q_data[1];"
+        }
+      }
+    },
+    "logical_gates": {
+      "h": [
+        {
+          "operands": [{"block": 0, "logical_qubit": 0}],
+          "default": "plain",
+          "variants": {
+            "plain": {
+              "description": "Logical H on logical qubit 0 is physical H on data qubit 0.",
+              "fault_tolerant": false,
+              "qregs": {
+                "q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"}
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nh q_data[0];"
+            }
+          }
+        },
+        {
+          "operands": [{"block": 0, "logical_qubit": 1}],
+          "default": "plain",
+          "variants": {
+            "plain": {
+              "fault_tolerant": false,
+              "qregs": {
+                "q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"}
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nh q_data[1];"
+            }
+          }
+        }
+      ],
+      "s": [
+        {
+          "operands": [{"block": 0, "logical_qubit": 0, "role": "target"}],
+          "default": "plain",
+          "variants": {
+            "plain": {
+              "fault_tolerant": false,
+              "qregs": {
+                "q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"}
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\ns q_data[0];"
+            }
+          }
+        }
+      ],
+      "x": [
+        {
+          "operands": [{"block": 0, "logical_qubit": 1}],
+          "default": "plain",
+          "variants": {
+            "plain": {
+              "fault_tolerant": false,
+              "qregs": {
+                "q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"}
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nx q_data[1];"
+            }
+          }
+        }
+      ],
+      "swap": [
+        {
+          "operands": [
+            {"block": 0, "logical_qubit": 0, "role": "a"},
+            {"block": 0, "logical_qubit": 1, "role": "b"}
+          ],
+          "default": "alternate",
+          "variants": {
+            "plain": {
+              "description": "Logical SWAP of the two unencoded qubits is the physical SWAP.",
+              "fault_tolerant": false,
+              "qregs": {
+                "q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"}
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nswap q_data[0], q_data[1];"
+            },
+            "alternate": {
+              "description": "Logical SWAP as the standard three-CNOT decomposition.",
+              "fault_tolerant": false,
+              "references": ["nielsen_chuang_2010"],
+              "qregs": {
+                "q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"}
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\ncx q_data[0], q_data[1];\ncx q_data[1], q_data[0];\ncx q_data[0], q_data[1];"
+            }
+          }
+        },
+        {
+          "operands": [
+            {"block": 0, "logical_qubit": 1},
+            {"block": 0, "logical_qubit": 0}
+          ],
+          "default": "plain",
+          "variants": {
+            "plain": {
+              "description": "SWAP with operands given in reversed logical-qubit order; physical SWAP is symmetric, so the reversed-source SWAP is correct.",
+              "fault_tolerant": false,
+              "qregs": {
+                "q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"}
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nswap q_data[1], q_data[0];"
+            }
+          }
+        },
+        {
+          "operands": [
+            {"block": 0, "logical_qubit": null},
+            {"block": 0, "logical_qubit": null}
+          ],
+          "default": "wild",
+          "variants": {
+            "wild": {
+              "description": "SWAP, both operands wildcard; physical SWAP is correct for either order (SWAP is symmetric).",
+              "fault_tolerant": false,
+              "qregs": {
+                "q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"}
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nswap q_data[0], q_data[1];"
+            }
+          }
+        }
+      ]
+    },
+    "logical_measurement": {
+      "ZZ": [
+        {
+          "operands": [
+            {"block": 0, "logical_qubit": 0},
+            {"block": 0, "logical_qubit": 1}
+          ],
+          "default": "shor_cat",
+          "variants": {
+            "shor_cat": {
+              "description": "Cat-state (Shor) extraction of logical ZZ: 2-qubit cat ancilla, controlled-Z onto each data qubit, uncompute, single-bit parity readout (0 -> +1, 1 -> -1).",
+              "fault_tolerant": false,
+              "references": ["shor_1996"],
+              "qregs": {
+                "q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"},
+                "a_cat": {"scope": "scratch", "size": 2, "purpose": "cat"}
+              },
+              "cregs": {
+                "c_result": {"scope": "output", "size": 1}
+              },
+              "result_creg": "c_result",
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nqubit[2] a_cat;\nbit[1] c_result;\nreset a_cat[0];\nreset a_cat[1];\nh a_cat[0];\ncx a_cat[0], a_cat[1];\ncz a_cat[0], q_data[0];\ncz a_cat[1], q_data[1];\ncx a_cat[0], a_cat[1];\nh a_cat[0];\nc_result[0] = measure a_cat[0];"
+            }
+          }
+        }
+      ],
+      "XZ": [
+        {
+          "operands": [
+            {"block": 0, "logical_qubit": 0},
+            {"block": 0, "logical_qubit": 1}
+          ],
+          "default": "bare_ancilla",
+          "variants": {
+            "bare_ancilla": {
+              "description": "Indirect measurement of XZ (X on logical 0, Z on logical 1): ancilla in |+>, controlled-X onto qubit 0, controlled-Z onto qubit 1, X-basis ancilla readout.",
+              "fault_tolerant": false,
+              "qregs": {
+                "q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"},
+                "a_meas": {"scope": "scratch", "size": 1}
+              },
+              "cregs": {
+                "c_result": {"scope": "output", "size": 1, "purpose": "logical_measurement"}
+              },
+              "result_creg": "c_result",
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nqubit[1] a_meas;\nbit[1] c_result;\nreset a_meas[0];\nh a_meas[0];\ncx a_meas[0], q_data[0];\ncz a_meas[0], q_data[1];\nh a_meas[0];\nc_result[0] = measure a_meas[0];"
+            },
+            "rotated_parity": {
+              "description": "Basis-rotated parity extraction of XZ: H carries the X on data qubit 0 into the Z basis, a CNOT ladder writes the Z-parity of both data qubits onto the ancilla, the rotation is undone, and the ancilla is read in the Z basis (0 -> +1, 1 -> -1).",
+              "fault_tolerant": false,
+              "qregs": {
+                "q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"},
+                "a_meas": {"scope": "scratch", "size": 1}
+              },
+              "cregs": {
+                "c_result": {"scope": "output", "size": 1, "purpose": "logical_measurement"}
+              },
+              "result_creg": "c_result",
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nqubit[1] a_meas;\nbit[1] c_result;\nreset a_meas[0];\nh q_data[0];\ncx q_data[0], a_meas[0];\ncx q_data[1], a_meas[0];\nh q_data[0];\nc_result[0] = measure a_meas[0];"
+            }
+          }
+        },
+        {
+          "operands": [
+            {"block": 0, "logical_qubit": 1},
+            {"block": 0, "logical_qubit": 0}
+          ],
+          "default": "bare_ancilla_reversed",
+          "variants": {
+            "bare_ancilla_reversed": {
+              "description": "Indirect measurement of XZ with the observable's operands given in reversed logical-qubit order, so X falls on logical qubit 1 and Z on logical qubit 0: ancilla in |+>, controlled-X onto data qubit 1, controlled-Z onto data qubit 0, X-basis ancilla readout.",
+              "fault_tolerant": false,
+              "qregs": {
+                "q_data": {"scope": "block", "block_index": 0, "ref": "data_qreg"},
+                "a_meas": {"scope": "scratch", "size": 1}
+              },
+              "cregs": {
+                "c_result": {"scope": "output", "size": 1, "purpose": "logical_measurement"}
+              },
+              "result_creg": "c_result",
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nqubit[1] a_meas;\nbit[1] c_result;\nreset a_meas[0];\nh a_meas[0];\ncx a_meas[0], q_data[1];\ncz a_meas[0], q_data[0];\nh a_meas[0];\nc_result[0] = measure a_meas[0];"
+            }
+          }
+        }
+      ]
+    },
+    "data_measurement": {
+      "Z": {
+        "default": "direct",
+        "variants": {
+          "direct": {
+            "description": "Destructive Z readout: logical Z_i is physical Z on data qubit i.",
+            "fault_tolerant": false,
+            "qregs": {
+              "q_data": {"scope": "block", "ref": "data_qreg"}
+            },
+            "cregs": {
+              "c_data": {"scope": "output", "size": 2, "purpose": "logical_data"}
+            },
+            "result_creg": "c_data",
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nbit[2] c_data;\nc_data[0] = measure q_data[0];\nc_data[1] = measure q_data[1];"
+          }
+        }
+      },
+      "X": {
+        "default": "hadamard",
+        "variants": {
+          "hadamard": {
+            "description": "Destructive X readout: H then Z-basis measure on each data qubit.",
+            "fault_tolerant": false,
+            "qregs": {
+              "q_data": {"scope": "block", "ref": "data_qreg"}
+            },
+            "cregs": {
+              "c_data": {"scope": "output", "size": 2}
+            },
+            "result_creg": "c_data",
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q_data;\nbit[2] c_data;\nh q_data[0];\nh q_data[1];\nc_data[0] = measure q_data[0];\nc_data[1] = measure q_data[1];"
+          }
+        }
+      }
+    }
+  },
+  "error_correction_cycle": {
+    "default": "standard",
+    "variants": {
+      "standard": {
+        "description": "Two empty syndrome rounds; the second is repeated. The trivial code detects nothing.",
+        "fault_tolerant": false,
+        "steps": [
+          {"measurement": "empty"},
+          {"measurement": "empty", "repeat": 2}
+        ],
+        "repeat": 1
+      },
+      "scaled": {
+        "description": "Single empty round, repeat counts taken from code parameters via parametric refs.",
+        "fault_tolerant": false,
+        "steps": [
+          {"measurement": "empty", "repeat": {"ref": "code.n"}}
+        ],
+        "repeat": {"ref": "code.d"}
+      }
+    }
+  },
+  "properties": {
+    "uuid": "00000000-0000-4000-8000-000000000001",
+    "author": "Haiqu",
+    "creator": "hand-written (qecx trivial all-surfaces fixture)",
+    "license": "CC-BY-4.0",
+    "created_date": "2026-06-16",
+    "description": "Trivial [[2,2,1]] identity CSS code (logical qubit i = physical qubit i, no stabilizers). Exercises the CSS code surface plus multi-group logical gates, wildcard operands, single-group cat-state logical measurement, multi-group and multi-variant bare-ancilla and basis-rotated logical measurement, and two-basis data measurement. Identity-encoding circuits are self-evident; cited variants follow their references.",
+    "references": [
+      {
+        "key": "nielsen_chuang_2010",
+        "title": "Quantum Computation and Quantum Information",
+        "doi": "10.1017/CBO9780511976667",
+        "note": "Three-CNOT SWAP decomposition (logical_gates.swap alternate variant)."
+      },
+      {
+        "key": "shor_1996",
+        "title": "Fault-tolerant quantum computation",
+        "doi": "10.1109/SFCS.1996.548464",
+        "arxiv": "quant-ph/9605011",
+        "note": "Cat-state (Shor) extraction of a multi-qubit observable (logical_measurement.ZZ shor_cat variant)."
+      }
+    ]
+  }
+}

@@ -1,0 +1,496 @@
+{
+  "qec_version": "0.1",
+  "code": {
+    "name": "Distance-3 Triangular 6.6.6 Color Code",
+    "code_type": "css",
+    "n": 7,
+    "k": 1,
+    "d": 3,
+    "H_X": [
+      [1, 1, 1, 1, 0, 0, 0],
+      [0, 1, 1, 0, 1, 1, 0],
+      [0, 0, 1, 1, 0, 1, 1]
+    ],
+    "H_Z": [
+      [1, 1, 1, 1, 0, 0, 0],
+      [0, 1, 1, 0, 1, 1, 0],
+      [0, 0, 1, 1, 0, 1, 1]
+    ],
+    "logical_operators": {
+      "X": ["IIIIXXX"],
+      "Z": ["IIIIZZZ"]
+    }
+  },
+  "register_template": {
+    "per_code_block": {
+      "data_qreg": {
+        "size": 7,
+        "purpose": "logical_data"
+      },
+      "ancilla_qregs": {
+        "syndrome": {
+          "size": 3,
+          "purpose": "syndrome"
+        }
+      }
+    }
+  },
+  "operations": {
+    "state_preparation": {
+      "+": {
+        "default": "css_encoder_conjugate",
+        "variants": {
+          "css_encoder_conjugate": {
+            "description": "Prepare |+>_L, the conjugate-basis state, with the same CSS encoder run over H_X with the logical-X support appended as one further row. That row space contains the X-checks and X_L together, and its orthogonal complement contains the Z-checks, so the resulting superposition is stabilized by exactly the operators that fix |+>_L. Declared alongside |0>_L because a computational basis state cannot exhibit a logical Z: with a gate set that does not rotate out of the basis, Z_L contributes only a global phase, so a logical Z is unobservable from |0>_L alone. Not fault-tolerant: a unitary encoder offers no verification, exactly as for |0>_L.",
+            "fault_tolerant": false,
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[7] q_data;\nreset q_data[0];\nreset q_data[1];\nreset q_data[2];\nreset q_data[3];\nreset q_data[4];\nreset q_data[5];\nreset q_data[6];\nh q_data[0];\nh q_data[1];\nh q_data[2];\nh q_data[4];\ncx q_data[0], q_data[3];\ncx q_data[0], q_data[6];\ncx q_data[1], q_data[3];\ncx q_data[1], q_data[5];\ncx q_data[2], q_data[3];\ncx q_data[2], q_data[5];\ncx q_data[2], q_data[6];\ncx q_data[4], q_data[5];\ncx q_data[4], q_data[6];"
+          }
+        }
+      },
+      "0": {
+        "default": "css_encoder",
+        "variants": {
+          "css_encoder": {
+            "description": "Non-fault-tolerant preparation of |0_L> via CSS encoder (Gaussian elimination on H_X)",
+            "fault_tolerant": false,
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[7] q_data;\nh q_data[0];\nh q_data[1];\nh q_data[2];\ncx q_data[0], q_data[3];\ncx q_data[0], q_data[4];\ncx q_data[0], q_data[5];\ncx q_data[1], q_data[3];\ncx q_data[1], q_data[4];\ncx q_data[1], q_data[6];\ncx q_data[2], q_data[3];\ncx q_data[2], q_data[5];\ncx q_data[2], q_data[6];"
+          },
+          "reset_and_project": {
+            "description": "Prepare |0>_L without a unitary encoder: reset every data qubit (which already satisfies every Z-check), measure every X-check through one ancilla each, then apply the Z correction the syndrome determines. The correction is linear in the syndrome, so it decomposes into single-bit conditioned Z gates. Not fault-tolerant: the syndrome is measured once and unverified.",
+            "fault_tolerant": false,
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              },
+              "a_synd": {
+                "scope": "scratch",
+                "size": 3
+              }
+            },
+            "cregs": {
+              "c_synd": {
+                "scope": "scratch",
+                "size": 3
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[3] c_synd;\nqubit[7] q_data;\nqubit[3] a_synd;\nreset q_data[0];\nreset q_data[1];\nreset q_data[2];\nreset q_data[3];\nreset q_data[4];\nreset q_data[5];\nreset q_data[6];\nreset a_synd[0];\nreset a_synd[1];\nreset a_synd[2];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], a_synd[0], a_synd[1], a_synd[2];\nh a_synd[0];\nh a_synd[1];\nh a_synd[2];\ncx a_synd[0], q_data[0];\ncx a_synd[0], q_data[1];\ncx a_synd[0], q_data[2];\ncx a_synd[0], q_data[3];\ncx a_synd[1], q_data[1];\ncx a_synd[1], q_data[2];\ncx a_synd[1], q_data[4];\ncx a_synd[1], q_data[5];\ncx a_synd[2], q_data[2];\ncx a_synd[2], q_data[3];\ncx a_synd[2], q_data[5];\ncx a_synd[2], q_data[6];\nh a_synd[0];\nh a_synd[1];\nh a_synd[2];\nc_synd[0] = measure a_synd[0];\nc_synd[1] = measure a_synd[1];\nc_synd[2] = measure a_synd[2];\nif (c_synd[0]) {\n  z q_data[0];\n}\nif (c_synd[1]) {\n  z q_data[0];\n}\nif (c_synd[1]) {\n  z q_data[1];\n}\nif (c_synd[2]) {\n  z q_data[1];\n}\nif (c_synd[2]) {\n  z q_data[2];\n}"
+          }
+        }
+      }
+    },
+    "syndrome_measurement": {
+      "default": "sequential",
+      "variants": {
+        "sequential": {
+          "description": "Fully sequential syndrome extraction with a circuit depth that grows with the stabilizer count. NOT fault-tolerant: each check is read with a single bare ancilla, so one fault partway through a high-weight check propagates through the remaining two-qubit gates and lands as a multi-qubit data error. The minimum-weight undetectable error is ceil(d/2), not d -- measured at 2 for d=3 and 3 for d=5. The code itself has distance d; it is this extraction circuit that does not achieve it. Flag qubits, or Shor or Steane style ancilla blocks, are the standard remedies and none is implemented here.",
+          "fault_tolerant": false,
+          "syndrome_cregs": [
+            {
+              "name": "c_z_syndrome",
+              "source": "H_Z"
+            },
+            {
+              "name": "c_x_syndrome",
+              "source": "H_X"
+            }
+          ],
+          "qregs": {
+            "q_data": {
+              "scope": "block",
+              "ref": "data_qreg"
+            },
+            "a_syndrome": {
+              "scope": "block",
+              "ref": "syndrome"
+            }
+          },
+          "cregs": {
+            "c_z_syndrome": {
+              "scope": "output",
+              "size": 3,
+              "purpose": "syndrome"
+            },
+            "c_x_syndrome": {
+              "scope": "output",
+              "size": 3,
+              "purpose": "syndrome"
+            }
+          },
+          "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[3] c_z_syndrome;\nbit[3] c_x_syndrome;\nqubit[7] q_data;\nqubit[3] a_syndrome;\nreset a_syndrome[0];\ncx q_data[0], a_syndrome[0];\ncx q_data[1], a_syndrome[0];\ncx q_data[2], a_syndrome[0];\ncx q_data[3], a_syndrome[0];\nc_z_syndrome[0] = measure a_syndrome[0];\nreset a_syndrome[1];\ncx q_data[1], a_syndrome[1];\ncx q_data[2], a_syndrome[1];\ncx q_data[4], a_syndrome[1];\ncx q_data[5], a_syndrome[1];\nc_z_syndrome[1] = measure a_syndrome[1];\nreset a_syndrome[2];\ncx q_data[2], a_syndrome[2];\ncx q_data[3], a_syndrome[2];\ncx q_data[5], a_syndrome[2];\ncx q_data[6], a_syndrome[2];\nc_z_syndrome[2] = measure a_syndrome[2];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], a_syndrome[0], a_syndrome[1], a_syndrome[2];\nreset a_syndrome[0];\nh a_syndrome[0];\ncx a_syndrome[0], q_data[0];\ncx a_syndrome[0], q_data[1];\ncx a_syndrome[0], q_data[2];\ncx a_syndrome[0], q_data[3];\nh a_syndrome[0];\nc_x_syndrome[0] = measure a_syndrome[0];\nreset a_syndrome[1];\nh a_syndrome[1];\ncx a_syndrome[1], q_data[1];\ncx a_syndrome[1], q_data[2];\ncx a_syndrome[1], q_data[4];\ncx a_syndrome[1], q_data[5];\nh a_syndrome[1];\nc_x_syndrome[1] = measure a_syndrome[1];\nreset a_syndrome[2];\nh a_syndrome[2];\ncx a_syndrome[2], q_data[2];\ncx a_syndrome[2], q_data[3];\ncx a_syndrome[2], q_data[5];\ncx a_syndrome[2], q_data[6];\nh a_syndrome[2];\nc_x_syndrome[2] = measure a_syndrome[2];"
+        }
+      }
+    },
+    "logical_gates": {
+      "x": [
+        {
+          "operands": [
+            {
+              "block": 0,
+              "logical_qubit": null
+            }
+          ],
+          "default": "transversal",
+          "variants": {
+            "transversal": {
+              "description": "Transversal logical X: Pauli X on each qubit of the logical-X representative. One single-qubit gate per qubit, so a fault cannot spread inside the block. Declared explicitly so a caller need not lower X through the phase gate, which above d = 3 is the feedforward teleported variant.",
+              "references": ["bombin_martin_delgado_2006"],
+              "fault_tolerant": true,
+              "qregs": {
+                "q_data": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                }
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[7] q_data;\nx q_data[4];\nx q_data[5];\nx q_data[6];"
+            }
+          }
+        }
+      ],
+      "z": [
+        {
+          "operands": [
+            {
+              "block": 0,
+              "logical_qubit": null
+            }
+          ],
+          "default": "transversal",
+          "variants": {
+            "transversal": {
+              "description": "Transversal logical Z: Pauli Z on each qubit of the logical-Z representative, which on this self-dual code is the same support as the logical X. Declared for the same reason as x.",
+              "references": ["bombin_martin_delgado_2006"],
+              "fault_tolerant": true,
+              "qregs": {
+                "q_data": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                }
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[7] q_data;\nz q_data[4];\nz q_data[5];\nz q_data[6];"
+            }
+          }
+        }
+      ],
+      "h": [
+        {
+          "operands": [
+            {
+              "block": 0,
+              "logical_qubit": null
+            }
+          ],
+          "default": "transversal",
+          "variants": {
+            "transversal": {
+              "description": "Transversal Hadamard H^7. Self-duality sends each X-type generator to the Z-type generator on the same face, so the stabilizer group maps to itself.",
+              "references": ["bombin_martin_delgado_2007"],
+              "fault_tolerant": true,
+              "qregs": {
+                "q_data": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                }
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[7] q_data;\nh q_data[0];\nh q_data[1];\nh q_data[2];\nh q_data[3];\nh q_data[4];\nh q_data[5];\nh q_data[6];"
+            }
+          }
+        }
+      ],
+      "cx": [
+        {
+          "operands": [
+            {
+              "block": 0,
+              "logical_qubit": null,
+              "role": "control"
+            },
+            {
+              "block": 1,
+              "logical_qubit": null,
+              "role": "target"
+            }
+          ],
+          "default": "transversal",
+          "variants": {
+            "transversal": {
+              "description": "Transversal CNOT CX^7 between two code blocks",
+              "fault_tolerant": true,
+              "qregs": {
+                "q_data_ctrl": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                },
+                "q_data_tgt": {
+                  "scope": "block",
+                  "block_index": 1,
+                  "ref": "data_qreg"
+                }
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[7] q_data_ctrl;\nqubit[7] q_data_tgt;\ncx q_data_ctrl[0], q_data_tgt[0];\ncx q_data_ctrl[1], q_data_tgt[1];\ncx q_data_ctrl[2], q_data_tgt[2];\ncx q_data_ctrl[3], q_data_tgt[3];\ncx q_data_ctrl[4], q_data_tgt[4];\ncx q_data_ctrl[5], q_data_tgt[5];\ncx q_data_ctrl[6], q_data_tgt[6];"
+            }
+          }
+        }
+      ],
+      "s": [
+        {
+          "operands": [
+            {
+              "block": 0,
+              "logical_qubit": null
+            }
+          ],
+          "default": "transversal",
+          "variants": {
+            "teleported": {
+              "description": "Ancilla-based logical S by gate teleportation. A second block of 7 qubits is prepared in |+i_L> (the +1 eigenstate of the logical Y), a transversal CX couples data to ancilla, the ancilla block is measured destructively, and a logical Z conditioned on the measured logical bit completes the gate on every outcome. Not fault-tolerant as given: the ancilla preparation is unverified, and a fault in it can propagate into the data block.",
+              "references": ["gottesman_chuang_1999", "zhou_leung_chuang_2000"],
+              "fault_tolerant": false,
+              "qregs": {
+                "q_data": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                },
+                "a_gate": {
+                  "scope": "scratch",
+                  "size": 7
+                }
+              },
+              "cregs": {
+                "c_gate": {
+                  "scope": "scratch",
+                  "size": 7
+                }
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[7] c_gate;\nqubit[7] q_data;\nqubit[7] a_gate;\nreset a_gate[0];\nreset a_gate[1];\nreset a_gate[2];\nreset a_gate[3];\nreset a_gate[4];\nreset a_gate[5];\nreset a_gate[6];\nh a_gate[0];\nh a_gate[1];\ncx a_gate[0], a_gate[1];\ncx a_gate[0], a_gate[3];\nh a_gate[2];\ncx a_gate[1], a_gate[2];\ncx a_gate[1], a_gate[3];\ncx a_gate[1], a_gate[4];\ncx a_gate[2], a_gate[3];\ncx a_gate[2], a_gate[4];\ncx a_gate[2], a_gate[5];\ncx a_gate[3], a_gate[5];\ncx a_gate[6], a_gate[4];\ncx a_gate[4], a_gate[6];\ncx a_gate[6], a_gate[4];\ns a_gate[4];\nh a_gate[4];\ns a_gate[4];\ncx a_gate[4], a_gate[6];\ncx a_gate[5], a_gate[4];\ncx a_gate[6], a_gate[5];\nh a_gate[4];\nh a_gate[5];\nh a_gate[6];\ns a_gate[4];\ns a_gate[4];\ns a_gate[5];\ns a_gate[5];\ns a_gate[6];\ns a_gate[6];\nh a_gate[4];\nh a_gate[5];\nh a_gate[6];\ns a_gate[1];\ns a_gate[1];\ns a_gate[2];\ns a_gate[2];\ns a_gate[6];\ns a_gate[6];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], a_gate[0], a_gate[1], a_gate[2], a_gate[3], a_gate[4], a_gate[5], a_gate[6];\ncx q_data[0], a_gate[0];\ncx q_data[1], a_gate[1];\ncx q_data[2], a_gate[2];\ncx q_data[3], a_gate[3];\ncx q_data[4], a_gate[4];\ncx q_data[5], a_gate[5];\ncx q_data[6], a_gate[6];\nbarrier q_data[0], q_data[1], q_data[2], q_data[3], q_data[4], q_data[5], q_data[6], a_gate[0], a_gate[1], a_gate[2], a_gate[3], a_gate[4], a_gate[5], a_gate[6];\nc_gate[0] = measure a_gate[0];\nc_gate[1] = measure a_gate[1];\nc_gate[2] = measure a_gate[2];\nc_gate[3] = measure a_gate[3];\nc_gate[4] = measure a_gate[4];\nc_gate[5] = measure a_gate[5];\nc_gate[6] = measure a_gate[6];\nif (c_gate[4]) {\n  z q_data[4];\n}\nif (c_gate[4]) {\n  z q_data[5];\n}\nif (c_gate[4]) {\n  z q_data[6];\n}\nif (c_gate[5]) {\n  z q_data[4];\n}\nif (c_gate[5]) {\n  z q_data[5];\n}\nif (c_gate[5]) {\n  z q_data[6];\n}\nif (c_gate[6]) {\n  z q_data[4];\n}\nif (c_gate[6]) {\n  z q_data[5];\n}\nif (c_gate[6]) {\n  z q_data[6];\n}"
+            },
+            "transversal": {
+              "description": "Transversal S gate Sdg^7, which implements exactly logical S: it sends X_L to +Y_L and fixes Z_L, with no byproduct to correct. Available because every face weight is divisible by four, so conjugation carries each X-type generator to the product of the two generators on its face with phase +1.",
+              "references": ["bombin_martin_delgado_2007"],
+              "fault_tolerant": true,
+              "qregs": {
+                "q_data": {
+                  "scope": "block",
+                  "block_index": 0,
+                  "ref": "data_qreg"
+                }
+              },
+              "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[7] q_data;\nsdg q_data[0];\nsdg q_data[1];\nsdg q_data[2];\nsdg q_data[3];\nsdg q_data[4];\nsdg q_data[5];\nsdg q_data[6];"
+            }
+          }
+        }
+      ]
+    },
+    "data_measurement": {
+      "Z": {
+        "default": "direct",
+        "variants": {
+          "direct": {
+            "description": "Direct Z-basis measurement of all data qubits",
+            "fault_tolerant": true,
+            "result_creg": "c_data_meas",
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "cregs": {
+              "c_data_meas": {
+                "scope": "output",
+                "size": 7
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[7] c_data_meas;\nqubit[7] q_data;\nc_data_meas[0] = measure q_data[0];\nc_data_meas[1] = measure q_data[1];\nc_data_meas[2] = measure q_data[2];\nc_data_meas[3] = measure q_data[3];\nc_data_meas[4] = measure q_data[4];\nc_data_meas[5] = measure q_data[5];\nc_data_meas[6] = measure q_data[6];"
+          }
+        }
+      }
+    },
+    "reset": {
+      "0": {
+        "default": "css_encoder",
+        "variants": {
+          "css_encoder": {
+            "description": "Physical reset followed by non-fault-tolerant |0_L> preparation via the CSS encoder",
+            "fault_tolerant": false,
+            "qregs": {
+              "q_data": {
+                "scope": "block",
+                "ref": "data_qreg"
+              }
+            },
+            "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[7] q_data;\nreset q_data[0];\nreset q_data[1];\nreset q_data[2];\nreset q_data[3];\nreset q_data[4];\nreset q_data[5];\nreset q_data[6];\nh q_data[0];\nh q_data[1];\nh q_data[2];\ncx q_data[0], q_data[3];\ncx q_data[0], q_data[4];\ncx q_data[0], q_data[5];\ncx q_data[1], q_data[3];\ncx q_data[1], q_data[4];\ncx q_data[1], q_data[6];\ncx q_data[2], q_data[3];\ncx q_data[2], q_data[5];\ncx q_data[2], q_data[6];"
+          }
+        }
+      }
+    }
+  },
+  "error_correction_cycle": {
+    "default": "single_sequential",
+    "variants": {
+      "single_sequential": {
+        "description": "A single round of sequential syndrome extraction.",
+        "fault_tolerant": false,
+        "steps": [
+          {
+            "measurement": "sequential"
+          }
+        ]
+      },
+      "repeated_sequential": {
+        "description": "d rounds of sequential syndrome extraction. Repeating the round makes a measurement error distinguishable from a data error, but it does nothing about the propagation of a fault inside a single round, so this cycle inherits the extraction's shortfall and is not fault-tolerant either.",
+        "fault_tolerant": false,
+        "steps": [
+          {
+            "measurement": "sequential",
+            "repeat": {
+              "ref": "code.d"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "decoder_config": {
+    "chromobius": {
+      "color": {
+        "H_X": {
+          "ref": "qubit_layout.cell_complex.faces.*.color"
+        },
+        "H_Z": {
+          "ref": "qubit_layout.cell_complex.faces.*.color"
+        }
+      }
+    }
+  },
+  "qubit_layout": {
+    "tiling_type": "6.6.6",
+    "topology": "planar",
+    "cell_complex": {
+      "num_vertices": 7,
+      "edges": [
+        [0, 1],
+        [1, 2],
+        [2, 3],
+        [2, 5],
+        [3, 6],
+        [4, 5]
+      ],
+      "faces": [
+        {
+          "vertices": [0, 3, 2, 1],
+          "color": 1
+        },
+        {
+          "vertices": [1, 2, 5, 4],
+          "color": 2
+        },
+        {
+          "vertices": [2, 3, 6, 5],
+          "color": 0
+        }
+      ]
+    },
+    "embedding": {
+      "dimension": 2,
+      "coordinate_type": "cartesian",
+      "vertex_coordinates": [
+        [0.0, 0.0],
+        [-1.0, -2.0],
+        [0.0, -4.0],
+        [2.0, -4.0],
+        [-3.0, -6.0],
+        [-1.0, -6.0],
+        [3.0, -6.0]
+      ]
+    },
+    "qubit_placement": {
+      "data_qreg": {
+        "cell": "vertex",
+        "mapping": [0, 1, 2, 3, 4, 5, 6]
+      },
+      "syndrome": {
+        "cell": "face",
+        "mapping": [0, 1, 2]
+      }
+    }
+  },
+  "properties": {
+    "author": "Haiqu",
+    "creator": "Haiqu",
+    "license": "CC-BY-4.0",
+    "references": [
+      {
+        "key": "bombin_martin_delgado_2006",
+        "title": "Topological quantum distillation",
+        "authors": "H. Bombin and M. A. Martin-Delgado",
+        "year": 2006,
+        "doi": "10.1103/PhysRevLett.97.180501",
+        "arxiv": "quant-ph/0605138",
+        "note": "Defines the color code family (primary reference)"
+      },
+      {
+        "key": "bombin_martin_delgado_2007",
+        "title": "Topological computation without braiding",
+        "authors": "H. Bombin and M. A. Martin-Delgado",
+        "year": 2007,
+        "doi": "10.1103/PhysRevLett.98.160502",
+        "arxiv": "quant-ph/0610024",
+        "note": "Transversal Clifford gates on the self-dual color codes"
+      },
+      {
+        "key": "gottesman_chuang_1999",
+        "title": "Demonstrating the viability of universal quantum computation using teleportation and single-qubit operations",
+        "authors": "D. Gottesman and I. L. Chuang",
+        "year": 1999,
+        "doi": "10.1038/46503",
+        "arxiv": "quant-ph/9908010",
+        "note": "Gate teleportation, the construction behind the ancilla-based S"
+      },
+      {
+        "key": "zhou_leung_chuang_2000",
+        "title": "Methodology for quantum logic gate construction",
+        "authors": "X. Zhou, D. W. Leung, and I. L. Chuang",
+        "year": 2000,
+        "doi": "10.1103/PhysRevA.62.052316",
+        "arxiv": "quant-ph/0002039",
+        "note": "One-bit teleportation; the specific S-via-|+i> ancilla circuit"
+      },
+      {
+        "key": "sahay_brown_2022",
+        "title": "Decoder for the triangular color code by matching on a Mobius strip",
+        "authors": "K. Sahay and B. J. Brown",
+        "year": 2022,
+        "doi": "10.1103/PRXQuantum.3.010310",
+        "arxiv": "2108.11395",
+        "note": "Mobius decoder; splits the three-colored syndrome into matchable parts"
+      },
+      {
+        "key": "gidney_jones_2023",
+        "title": "New circuits and an open source decoder for the color code",
+        "authors": "C. Gidney and N. Jones",
+        "year": 2023,
+        "arxiv": "2312.08813",
+        "note": "Chromobius, which consumes the per-face color annotation emitted here"
+      }
+    ],
+    "description": "Distance-3 triangular 6.6.6 [[7,1,3]] CSS color code on the honeycomb lattice. Self-dual (H_X = H_Z), so the Clifford group is transversal. Planar triangular patch with a 3-colorable face structure and three colored boundaries, which is what fixes k = 1. 3 stabilizer faces (0 weight-6 hexagons, 3 weight-4 faces truncated by the boundary). Every face weight is divisible by four, so transversal S is a logical gate and the transversal set is the full Clifford group. An ancilla-based teleported S is also declared, as the pattern for the larger distances."
+  }
+}

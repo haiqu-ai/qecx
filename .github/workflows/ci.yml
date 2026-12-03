@@ -1,0 +1,113 @@
+# Checks every pull request and every push to main: code style, notebooks, the
+# wheel, the tests against the installed wheel, and the docs site.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  style:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install flake8
+      - run: flake8 src/ tests/
+
+  notebooks:
+    # The notebooks are committed without outputs.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install nbstripout
+      - run: git ls-files '*.ipynb' | xargs -r nbstripout --verify
+
+  build:
+    runs-on: ubuntu-latest
+    env:
+      SCHEMA_JSON: qecx/validation/schema/qecx_v0.1.schema.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history and tags, so hatch-vcs versions the build.
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install uv
+      - run: uv build
+      - run: ls dist/
+      # Validation loads the schema from the installed package, so a wheel without it is broken.
+      - name: Check that the wheel contains the schema
+        run: |
+          if ! python -m zipfile -l dist/*.whl | grep -qF "$SCHEMA_JSON"; then
+            echo "The wheel does not contain $SCHEMA_JSON, so validation would fail once installed." >&2
+            exit 1
+          fi
+      # qecx.examples serves the example files from the installed package, so every tracked one must ship.
+      - name: Check that the wheel contains every example file
+        run: |
+          python -c 'import sys, zipfile; print(*zipfile.ZipFile(sys.argv[1]).namelist(), sep="\n")' dist/*.whl > /tmp/wheel-files.txt
+          examples=$(git ls-files 'src/qecx/examples/*.qecx' | sed 's|^src/||')
+          if [ -z "$examples" ]; then
+            echo "No example files are tracked under src/qecx/examples." >&2
+            exit 1
+          fi
+          for example in $examples; do
+            if ! grep -qxF "$example" /tmp/wheel-files.txt; then
+              echo "The wheel does not contain $example, so qecx.examples would not find it once installed." >&2
+              exit 1
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      # A clean env holding only the wheel and pytest, never the checkout, so packaging
+      # defects fail the suite. Activating it puts its bin on PATH for the qecx CLI test.
+      - name: Run the tests against the built wheel
+        run: |
+          python -m venv /tmp/wheel-env
+          . /tmp/wheel-env/bin/activate
+          pip install "$(ls dist/*.whl)[viewer]" pytest
+          python -c "import qecx; assert '/site-packages/' in qecx.__file__, qecx.__file__"
+          pytest tests/ -v
+
+  docs:
+    # The docs site, with warnings as errors (the Makefile's html target).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Dependency groups need pip 25.1 or newer.
+      - run: python -m pip install -U pip
+      - run: pip install ".[viewer]" --group docs
+      - run: make -C docs html

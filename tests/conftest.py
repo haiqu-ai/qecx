@@ -1,0 +1,474 @@
+"""
+conftest.py
+
+Shared fixtures and path constants for the qecx test suite.
+"""
+from __future__ import annotations
+
+import copy
+import json
+from importlib.resources import files as _resource_files
+from pathlib import Path
+from typing import Callable, NamedTuple
+
+import numpy as np
+import pytest
+from qiskit import ClassicalRegister, QuantumCircuit, QuantumRegister
+
+from qecx import QECXDocument, ValidationError, examples, validate_qecx
+from qecx.model import (
+    CSSCodeData,
+    DecoderEntry,
+    DecoderTag,
+    DynamicRegisterDecl,
+    ECCycleStep,
+    ECCycleVariant,
+    InheritedRegisterDecl,
+    LogicalGateVariant,
+    Operand,
+    PauliProductOperator,
+    Reference,
+    RegisterPurpose,
+    RegisterScope,
+    RegisterTemplateEntry,
+    StatePreparationVariant,
+    SyndromeCregDecl,
+    SyndromeMeasurementVariant,
+    SyndromeSource,
+)
+
+# Sibling tests import CURRENT_QECX_VERSION from here as well.
+from qecx import CURRENT_QECX_VERSION
+
+
+# Fixture directories. Tests that need "all valid fixtures" use
+# ``valid_fixture_paths`` below; tests that need a specific file construct the
+# path explicitly from ``VALID_DIR``, ``BROKEN_DIR`` or ``TRIVIAL_DIR``.
+FIXTURES_DIR = Path(__file__).parent / "fixtures"
+# ``steane_7_1_3.qecx``, ``steane_7_1_3_stabilizer.qecx``, ``color_488_d5.qecx``
+# and ``color_488_d7.qecx`` under valid/ are byte copies of the shipped example
+# files of the same names as of their addition here. They are test fixtures in
+# their own right, so the shipped examples can change without changing them.
+VALID_DIR = FIXTURES_DIR / "valid"
+BROKEN_DIR = FIXTURES_DIR / "broken"
+TRIVIAL_DIR = FIXTURES_DIR / "trivial"
+
+# Subsystem fixtures with non-empty syndrome_cregs (Bacon-Shor).
+DERIVED_DIR = FIXTURES_DIR / "derived"
+
+# The steane_7_1_3 fixture as an archive placing every circuit in its own
+# member, for tests that compare it with the plain-JSON fixture.
+STEANE_ARCHIVE = VALID_DIR / "steane_7_1_3_archive.qecx"
+
+
+# Collect the valid-fixture list at import time. Keeping it module-level
+# means pytest can render human-readable ids for each parametrised case
+# (see ``fixture_id``) rather than opaque integer indices. The real-code set is
+# the example files, read through ``qecx.examples`` so the suite checks the
+# copies the installed package ships, plus the fixtures under valid/.
+VALID_FIXTURE_FILES = sorted(
+    [*map(examples.path, examples.names()), *VALID_DIR.glob("*.qecx")]
+)
+
+
+def fixture_id(path: Path) -> str:
+    """The test id of a document file: its directory and file name.
+
+    The directory keeps a shipped example and its fixture copy under valid/
+    apart, since both carry the same file name.
+
+    Args:
+        path (Path): The document file.
+
+    Returns:
+        str: ``"<directory name>/<file name>"``.
+    """
+    return f"{path.parent.name}/{path.name}"
+
+
+# The "clean" set is every shipped fixture that must validate without error:
+# the real-code valid fixtures plus the trivial surface-coverage set.
+_CLEAN_FIXTURE_FILES = sorted(
+    [*VALID_FIXTURE_FILES, *TRIVIAL_DIR.glob("*.qecx")]
+)
+
+
+@pytest.fixture(params=VALID_FIXTURE_FILES, ids=fixture_id)
+def valid_fixture_paths(request: pytest.FixtureRequest) -> Path:
+    """Parametrise over every real-code document: the example files plus ``fixtures/valid/``.
+
+    Yields:
+        Path: One path per valid fixture. Tests using this fixture run
+        once per file.
+    """
+    return request.param
+
+
+@pytest.fixture(params=_CLEAN_FIXTURE_FILES, ids=fixture_id)
+def clean_fixture_paths(request: pytest.FixtureRequest) -> Path:
+    """Parametrise over every shipped fixture that must validate cleanly:
+    the real-code set (the example files plus ``fixtures/valid/``) plus the
+    ``fixtures/trivial/`` surface-coverage set.
+
+    Yields:
+        Path: One path per clean fixture.
+    """
+    return request.param
+
+
+@pytest.fixture(scope="module")
+def steane_qecx_dict() -> dict:
+    """Module-scoped parsed dict from ``steane_7_1_3.qecx``."""
+    # Module scope amortises the JSON parse; mutating consumers must
+    # deep-copy first (see ``mutate_and_validate``).
+    with (VALID_DIR / "steane_7_1_3.qecx").open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+@pytest.fixture(scope="module")
+def steane_stabilizer_qecx_dict() -> dict:
+    """Module-scoped parsed dict from ``steane_7_1_3_stabilizer.qecx``."""
+    # Module scope amortises the JSON parse; mutating consumers must
+    # deep-copy first (see ``mutate_and_validate``).
+    with (VALID_DIR / "steane_7_1_3_stabilizer.qecx").open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+@pytest.fixture(scope="module")
+def css_qecx_dict() -> dict:
+    """Module-scoped parsed dict from the trivial k=2 ``css.qecx``."""
+    # The trivial [[2,2,1]] CSS code is the only k>=2 base in this suite, so
+    # operand-wildcard mutations that need a multi-logical-qubit block use it.
+    # Module scope amortises the JSON parse; mutating consumers must
+    # deep-copy first (see ``mutate_and_validate``).
+    with (TRIVIAL_DIR / "css.qecx").open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+@pytest.fixture(scope="module")
+def color_code_qecx_dict() -> dict:
+    """Module-scoped parsed dict from ``color_488_d5.qecx``."""
+    # Layout-rule mutation tests use this base because Steane carries no
+    # qubit_layout, while the color code has a complete one (cell_complex,
+    # embedding, qubit_placement on both vertex and face cells).
+    with (VALID_DIR / "color_488_d5.qecx").open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+@pytest.fixture(scope="module")
+def subsystem_css_qecx_dict() -> dict:
+    """Module-scoped parsed dict from the trivial ``subsystem_css.qecx``."""
+    # This trivial fixture carries the only coordinate placement and a cell
+    # complex with all three cell kinds, so it drives the placement-count and
+    # cell-requires-cell_complex mutation tests. Module scope amortises the
+    # JSON parse; mutating consumers must deep-copy first (see
+    # ``mutate_and_validate``).
+    with (TRIVIAL_DIR / "subsystem_css.qecx").open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+@pytest.fixture(scope="module")
+def bacon_shor_subsystem_css_qecx_dict() -> dict:
+    """Module-scoped parsed dict from ``bacon_shor_9_1_3_subsystem_css.qecx``."""
+    # Module scope amortises the JSON parse; mutating consumers must
+    # deep-copy first (see ``mutate_and_validate``).
+    with (DERIVED_DIR / "bacon_shor_9_1_3_subsystem_css.qecx").open(
+            "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+@pytest.fixture(scope="module")
+def bacon_shor_subsystem_stabilizer_qecx_dict() -> dict:
+    """Module-scoped parsed dict from ``bacon_shor_9_1_3_subsystem_stabilizer.qecx``."""
+    # Module scope amortises the JSON parse; mutating consumers must
+    # deep-copy first (see ``mutate_and_validate``).
+    with (DERIVED_DIR / "bacon_shor_9_1_3_subsystem_stabilizer.qecx").open(
+            "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def load_schema() -> dict:
+    """Load the bundled schema for the current format version."""
+    schema_path = _resource_files("qecx").joinpath(
+        f"validation/schema/qecx_v{CURRENT_QECX_VERSION}.schema.json"
+    )
+    return json.loads(schema_path.read_text(encoding="utf-8"))
+
+
+def mutate_and_validate(
+        base_dict: dict,
+        mutation_fn: Callable[[dict], None]) -> list[ValidationError]:
+    """Deep-copy ``base_dict``, apply ``mutation_fn`` in place, validate in memory."""
+    mutated = copy.deepcopy(base_dict)
+    mutation_fn(mutated)
+    return validate_qecx(mutated)
+
+
+def triples(
+        findings: list[ValidationError]) -> list[tuple[str, str, str]]:
+    """Project ``findings`` to ``(rule_id, path, severity)`` tuples for exact-equality assertions."""
+    return [(f.rule_id, f.path, f.severity) for f in findings]
+
+
+# ---------------------------------------------------------------------------
+# Document-level builders for the QECXDocument authoring surface.
+#
+# The doc-level tests (tests/test_document.py) sit above tests/model/,
+# so they cannot draw on the model-suite conftest. These builders return a
+# document anchored on the trivial [[2, 2, 1]] identity CSS code and physically
+# coherent variants whose circuit shapes are cited from
+# tests/fixtures/trivial/css.qecx.
+# ---------------------------------------------------------------------------
+
+
+def build_trivial_css_code() -> CSSCodeData:
+    """Return the trivial ``[[2, 2, 1]]`` identity CSS code (cites fixtures/trivial/css.qecx)."""
+    return CSSCodeData(
+        n=2, k=2, d=1,
+        H_X=np.zeros((0, 2), dtype=np.uint8),
+        H_Z=np.zeros((0, 2), dtype=np.uint8),
+        logical_operators_X=(PauliProductOperator.from_big_endian("XI"),
+                             PauliProductOperator.from_big_endian("IX")),
+        logical_operators_Z=(PauliProductOperator.from_big_endian("ZI"),
+                             PauliProductOperator.from_big_endian("IZ")),
+    )
+
+
+def build_document(*, code_name: str = "trivial_2_2_1") -> QECXDocument:
+    """Return a document anchored on the trivial ``[[2, 2, 1]]`` CSS code."""
+    return QECXDocument(build_trivial_css_code(), code_name=code_name)
+
+
+def data_register_decl(doc: QECXDocument, *, block_index: int | None = None) -> InheritedRegisterDecl:
+    """Block-scoped inherited declaration targeting the document's auto-seeded data register.
+
+    ``block_index`` is left unset by default, matching the single-block
+    operations; a caller building a multi-block operation passes the block the
+    register belongs to.
+    """
+    return InheritedRegisterDecl(
+        scope=RegisterScope.BLOCK, target=doc.data_qreg, block_index=block_index)
+
+
+def _data_qreg(doc: QECXDocument) -> QuantumRegister:
+    """A quantum register matching the auto-seeded data register's name and width."""
+    data = doc.data_qreg
+    return QuantumRegister(data.size, data.name)
+
+
+def make_state_preparation_variant(
+        doc: QECXDocument, *, name: str = "prep",
+        state: str = "00") -> StatePreparationVariant:
+    """State-preparation variant resetting every data qubit (cites css.qecx's ``00`` prep)."""
+    qreg = _data_qreg(doc)
+    circuit = QuantumCircuit(qreg)
+    for i in range(qreg.size):
+        circuit.reset(i)
+    return StatePreparationVariant(
+        name=name, circuit=circuit, registers={qreg: data_register_decl(doc)},
+        fault_tolerant=False, state=state)
+
+
+def make_syndrome_measurement_variant(
+        doc: QECXDocument, *, name: str = "empty") -> SyndromeMeasurementVariant:
+    """Trivial syndrome-measurement variant writing no syndrome bits (cites css.qecx's ``empty`` round)."""
+    qreg = _data_qreg(doc)
+    circuit = QuantumCircuit(qreg)
+    for i in range(qreg.size):
+        circuit.id(i)
+    return SyndromeMeasurementVariant(
+        name=name, circuit=circuit, registers={qreg: data_register_decl(doc)},
+        fault_tolerant=False, syndrome_cregs=())
+
+
+def make_logical_h_variant(
+        doc: QECXDocument, *, name: str = "plain",
+        block: int = 0) -> LogicalGateVariant:
+    """Logical-H variant on logical qubit 0 of one block (cites css.qecx's ``h`` gate)."""
+    qreg = _data_qreg(doc)
+    circuit = QuantumCircuit(qreg)
+    circuit.h(0)
+    decl = InheritedRegisterDecl(
+        scope=RegisterScope.BLOCK, target=doc.data_qreg, block_index=block)
+    return LogicalGateVariant(
+        name=name, circuit=circuit, registers={qreg: decl},
+        fault_tolerant=False, gate="h",
+        operands=(Operand(block=block, logical_qubit=0),))
+
+
+def ancilla_register_entry(
+        *, name: str = "synd", size: int = 1,
+        purpose: RegisterPurpose = RegisterPurpose.SYNDROME) -> RegisterTemplateEntry:
+    """A syndrome ancilla register-template entry (cites css.qecx's ``synd`` ancilla)."""
+    return RegisterTemplateEntry(name, size, purpose)
+
+
+def assert_engine_flags(
+        base_dict: dict, mutation_fn: Callable[[dict], None], rule_id: str) -> None:
+    """Assert the dict rule engine emits ``rule_id`` for the mutated document."""
+    engine_rule_ids = {t[0] for t in triples(mutate_and_validate(base_dict, mutation_fn))}
+    assert rule_id in engine_rule_ids
+
+
+# ---------------------------------------------------------------------------
+# Referrer-chain builders for the edit-engine (replace / remove cascade) tests.
+#
+# The chain sits on the [[4, 2, 2]] CSS code rather than the trivial [[2, 2, 1]]
+# code: the trivial code has zero stabilizers, so it cannot carry a
+# count-consistent syndrome classical register, and a decoder override must cite
+# one to reference a syndrome-measurement variant. The X-stabilizer extraction
+# circuit measures the code's X check on one bare ancilla (Linke 2017 Fig. 2).
+# One dependency chain runs through the document: the ancilla template
+# entry -> a syndrome-measurement variant inheriting it -> an EC-cycle step
+# running that variant -> a decoder override citing that variant and its syndrome
+# register, plus a citation the variant carries.
+# ---------------------------------------------------------------------------
+
+
+class ReferrerChain(NamedTuple):
+    """Handles into a document whose referrers form a single dependency chain.
+
+    Attributes:
+        document: The assembled document.
+        ancilla: The registered ancilla template entry the syndrome
+            variant inherits.
+        syndrome_variant: The registered syndrome-measurement variant.
+        syndrome_creg: The variant's syndrome classical register.
+        cycle: The EC-cycle variant whose step runs the syndrome
+            variant, or ``None`` when omitted.
+        decoder: The decoder whose override cites the syndrome variant,
+            or ``None`` when omitted.
+        reference: The bibliography entry the syndrome variant cites, or
+            ``None`` when omitted.
+    """
+    document: QECXDocument
+    ancilla: RegisterTemplateEntry
+    syndrome_variant: SyndromeMeasurementVariant
+    syndrome_creg: ClassicalRegister
+    cycle: ECCycleVariant | None
+    decoder: DecoderEntry | None
+    reference: Reference | None
+
+
+def build_referrer_chain_css_code() -> CSSCodeData:
+    """The [[4, 2, 2]] CSS code carrying one X- and one Z-stabilizer (cites Knill 2004, see ``chain_reference``)."""
+    return CSSCodeData(
+        n=4, k=2, d=2,
+        H_X=np.array([[1, 1, 1, 1]], dtype=np.uint8),
+        H_Z=np.array([[1, 1, 1, 1]], dtype=np.uint8),
+        logical_operators_X=(PauliProductOperator.from_big_endian("XXII"),
+                             PauliProductOperator.from_big_endian("XIXI")),
+        logical_operators_Z=(PauliProductOperator.from_big_endian("ZIZI"),
+                             PauliProductOperator.from_big_endian("ZZII")),
+    )
+
+
+def chain_reference() -> Reference:
+    """The [[4, 2, 2]] code-defining bibliography entry (cites Knill 2004, arXiv quant-ph/0402171)."""
+    return Reference(
+        key="knill_2004",
+        title="Fault-Tolerant Postselected Quantum Computation: Schemes",
+        arxiv="quant-ph/0402171")
+
+
+def make_chain_syndrome_variant(
+        doc: QECXDocument, ancilla: RegisterTemplateEntry, *,
+        name: str = "bare_ancilla",
+        description: str | None = None,
+        reference: Reference | None = None
+) -> tuple[SyndromeMeasurementVariant, ClassicalRegister]:
+    """X-stabilizer syndrome-extraction variant inheriting ``ancilla`` (cites Linke 2017 Fig. 2).
+
+    Returns the variant together with the syndrome classical register it
+    writes, so a decoder override can cite that register. ``description``
+    sets the non-key ``description`` field, so a replacement can be made
+    value-distinct from the variant it replaces.
+    """
+    qreg = _data_qreg(doc)
+    a_syndrome = QuantumRegister(ancilla.size, ancilla.name)
+    creg = ClassicalRegister(1, "c_x_syndrome")
+    circuit = QuantumCircuit(qreg, a_syndrome, creg)
+    circuit.reset(a_syndrome[0])
+    circuit.h(a_syndrome[0])
+    for i in range(qreg.size):
+        circuit.cx(a_syndrome[0], qreg[i])
+    circuit.h(a_syndrome[0])
+    circuit.measure(a_syndrome[0], creg[0])
+    registers = {
+        qreg: InheritedRegisterDecl(
+            scope=RegisterScope.BLOCK, target=doc.data_qreg),
+        a_syndrome: InheritedRegisterDecl(
+            scope=RegisterScope.BLOCK, target=ancilla),
+        creg: DynamicRegisterDecl(scope=RegisterScope.OUTPUT, size=creg.size),
+    }
+    variant = SyndromeMeasurementVariant(
+        name=name, circuit=circuit, registers=registers, fault_tolerant=False,
+        description=description,
+        syndrome_cregs=(SyndromeCregDecl(name=creg.name, source=SyndromeSource.H_X),),
+        references=() if reference is None else (reference,))
+    return variant, creg
+
+
+def build_chain_document_with_ancilla() -> tuple[QECXDocument, RegisterTemplateEntry]:
+    """A [[4, 2, 2]] document with the syndrome ancilla template entry registered."""
+    doc = QECXDocument(build_referrer_chain_css_code(), code_name="css_4_2_2")
+    ancilla = RegisterTemplateEntry("ancilla", 1, RegisterPurpose.SYNDROME)
+    doc.add_ancilla_register_template(ancilla)
+    return doc, ancilla
+
+
+def build_referrer_chain(
+        *, with_cycle: bool = True, with_decoder: bool = True,
+        with_reference: bool = True) -> ReferrerChain:
+    """Assemble the ancilla -> syndrome variant -> cycle step -> decoder override chain.
+
+    Each stage is optional so a removal test can isolate a single
+    referrer of the syndrome variant.
+    """
+    doc, ancilla = build_chain_document_with_ancilla()
+    reference = chain_reference() if with_reference else None
+    variant, creg = make_chain_syndrome_variant(doc, ancilla, reference=reference)
+    doc.add_operation(variant)
+    cycle = None
+    if with_cycle:
+        cycle = ECCycleVariant(
+            name="standard", steps=(ECCycleStep(measurement=variant),),
+            fault_tolerant=False)
+        doc.add_error_correction_cycle_variant(cycle)
+    decoder = None
+    if with_decoder:
+        decoder = DecoderEntry(
+            slug="pymatching",
+            tags=(DecoderTag(name="x_detectors", overrides={variant: {creg: [0]}}),))
+        doc.add_decoder(decoder)
+    return ReferrerChain(
+        document=doc, ancilla=ancilla, syndrome_variant=variant,
+        syndrome_creg=creg, cycle=cycle, decoder=decoder, reference=reference)
+
+
+# The directory of the document declaring check readouts on every operation
+# kind.
+READOUTS_DIR = VALID_DIR
+
+
+@pytest.fixture(scope="module")
+def readouts_qecx_dict() -> dict:
+    """Module-scoped parsed dict from ``valid/color_code_666_d3_check_readouts.qecx``."""
+    # Module scope amortises the JSON parse; mutating consumers must
+    # deep-copy first.
+    with (READOUTS_DIR / "color_code_666_d3_check_readouts.qecx").open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def readouts_variant(document: dict, kind: str, key: str | None, name: str) -> dict:
+    """The body of variant ``name`` of operation ``kind`` under ``key`` in a parsed readouts document.
+
+    ``key`` is the state, basis, gate or observable the variant is grouped
+    under (the first group for a gate or an observable), ``None`` for the
+    syndrome measurement.
+    """
+    section = document["operations"][kind]
+    if key is None:
+        return section["variants"][name]
+    group = section[key][0] if kind in ("logical_gates", "logical_measurement") else section[key]
+    return group["variants"][name]

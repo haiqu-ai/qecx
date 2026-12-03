@@ -1,0 +1,81 @@
+[project]
+name = "python-qecx"
+dynamic = ["version"]
+description = "Python reference implementation of the Quantum Error Correction eXchange format (QECX). Load, parse, validate, edit and create QECX files"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Haiqu Inc." }]
+requires-python = ">=3.12"
+keywords = ["quantum", "error correction", "qec", "file format"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+    "qiskit>=2.4,<3",
+    "numpy>=2,<3",
+    "beartype>=0.23",
+    "jsonschema>=4.18",
+    "qiskit-qasm3-import>=0.5",
+]
+
+[project.urls]
+Documentation = "https://haiqu-ai.github.io/qecx/"
+Repository = "https://github.com/haiqu-ai/qecx"
+Issues = "https://github.com/haiqu-ai/qecx/issues"
+Changelog = "https://haiqu-ai.github.io/qecx/changelog/"
+
+[project.optional-dependencies]
+viewer = [
+    "rich>=13",
+    "matplotlib",
+    "pylatexenc",
+    "openqasm3",
+    "networkx",
+]
+
+[dependency-groups]
+test = ["pytest", "python-qecx[viewer]"]
+docs = ["sphinx", "myst-parser", "myst-nb", "furo", "sphinx-design", "sphinx-argparse"]
+dev = [
+    {include-group = "test"},
+    {include-group = "docs"},
+    "flake8",
+    "ipykernel",
+    "nbconvert",
+    "nbstripout",
+]
+
+[project.scripts]
+qecx = "qecx.__main__:main"
+
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
+# Used when git metadata is missing, e.g. a build from an sdist without PKG-INFO.
+fallback-version = "0.1.dev0"
+
+[tool.hatch.version.raw-options]
+# No "+g<sha>" suffix, so untagged builds (0.1.devN) can be uploaded.
+local_scheme = "no-local-version"
+
+# A whitelist, so untracked local files never ship in the sdist.
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/docs", "/notebooks", "/README.md", "/CHANGELOG.md", "/CITATION.cff", "/LICENSE", "/.flake8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/qecx"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not slow'"
+markers = [
+    "slow: tests that exceed the fast-suite time budget",
+]

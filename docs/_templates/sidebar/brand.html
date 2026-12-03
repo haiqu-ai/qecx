@@ -1,0 +1,8 @@
+{#- Replaces Furo's sidebar brand, which shows html_title and the logo; the site
+    has no logo. The format's name and version link to the home page. Under
+    them, the reference implementation and its version link to its install
+    page, styled in _static/sidebar.css. -#}
+<a class="sidebar-brand" href="{{ pathto(master_doc) }}">
+  <span class="sidebar-brand-text"><span class="sidebar-brand-name">{{ project }}</span> <span class="sidebar-brand-version">{{ format_version }}</span></span>
+</a>
+<a class="sidebar-implementation" href="{{ pathto('installation') }}">{{ implementation_name }} {{ release }}</a>
