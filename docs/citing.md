@@ -11,7 +11,7 @@ package too.
   title  = {{Quantum Error Correction eXchange format (QECX) Specification, version 0.1}},
   author = {{Haiqu Inc.}},
   year   = {2026},
-  url    = {https://haiqu-ai.github.io/qecx/format_specification/},
+  url    = {https://qecx.haiqu.ai/format_specification/},
 }
 ```
 

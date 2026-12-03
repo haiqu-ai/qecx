@@ -24,10 +24,10 @@ dependencies = [
 ]
 
 [project.urls]
-Documentation = "https://haiqu-ai.github.io/qecx/"
+Documentation = "https://qecx.haiqu.ai/"
 Repository = "https://github.com/haiqu-ai/qecx"
 Issues = "https://github.com/haiqu-ai/qecx/issues"
-Changelog = "https://haiqu-ai.github.io/qecx/changelog/"
+Changelog = "https://qecx.haiqu.ai/changelog/"
 
 [project.optional-dependencies]
 viewer = [

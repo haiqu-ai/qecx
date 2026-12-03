@@ -1,6 +1,6 @@
 # QECX: Quantum Error Correction eXchange format
 
-[**Full documentation**](https://haiqu-ai.github.io/qecx/)
+[**Full documentation**](https://qecx.haiqu.ai/)
 
 The Quantum Error Correction eXchange format (QECX) is a portable, self-contained and
 toolkit-agnostic file format for quantum-error-correction (QEC) codes and the operations,
@@ -8,7 +8,7 @@ error-correction cycles and decoders needed to run them. One QECX file holds eve
 compiler and a simulator or device runtime need to know: the code's algebraic definition,
 its register template, the circuits for every logical operation and error-correction
 cycle and, optionally, the configuration of supported decoders, the qubit layout (topology
-and geometry) and [more](https://haiqu-ai.github.io/qecx/format_specification#top-level-structure). The goal of QECX as
+and geometry) and [more](https://qecx.haiqu.ai/format_specification#top-level-structure). The goal of QECX as
 an abstraction is to help formalize QEC research and to simplify the sharing of codes,
 regardless of their implementation details, which are often tied to a specific software
 toolkit or hardware vendor. The aim is to get as much adoption and integration with other
@@ -19,13 +19,13 @@ document in the QECX format, with its own schema and validation rules; see
 [what a `.qecx` file looks like](#what-a-qecx-file-looks-like).
 
 QECX files for a range of codes are available in Haiqu's public
-[QEC code library](https://dashboard.haiqu.ai/qec) and on the QECX [Examples](https://haiqu-ai.github.io/qecx/examples#example-files) page.
+[QEC code library](https://dashboard.haiqu.ai/qec) and on the QECX [Examples](https://qecx.haiqu.ai/examples#example-files) page.
 
 ## `python-qecx`
 
 This repository is for the `python-qecx` package, the reference implementation for working with QECX
 files in Python. It can be used to load, parse, validate, edit and create QECX files. It also
-provides a [command-line tool](https://haiqu-ai.github.io/qecx/command_line/) `qecx` that
+provides a [command-line tool](https://qecx.haiqu.ai/command_line/) `qecx` that
 offers similar functionality. 
 
 ### Installation
@@ -45,7 +45,7 @@ plotting and rendering dependencies, installed with a `viewer` extra:
 pip install "python-qecx[viewer]"
 ```
 
-For more details, see the [Installation](https://haiqu-ai.github.io/qecx/installation/)
+For more details, see the [Installation](https://qecx.haiqu.ai/installation/)
 section in the docs.
 
 ### Usage
@@ -79,7 +79,7 @@ doc.save("my_code_copy.qecx")
 
 ```
 
-For more details, see [Quickstart](https://haiqu-ai.github.io/qecx/quickstart/).
+For more details, see [Quickstart](https://qecx.haiqu.ai/quickstart/).
 
 ### CLI interface
 
@@ -95,7 +95,7 @@ python -m qecx my_code.qecx                     # alternative way to invoke qecx
 ```
 Run `qecx --help` for every option. `qecx` command is only available in the virtual environment where the `python-qecx` package was installed. Install the `viewer` extra for syntax highlighting.
 
-For more details, see [Command line](https://haiqu-ai.github.io/qecx/command_line/).
+For more details, see [Command line](https://qecx.haiqu.ai/command_line/).
 
 ## What a `.qecx` file looks like
 
@@ -157,10 +157,10 @@ The Steane code, taken from [`steane_7_1_3.qecx`](https://github.com/haiqu-ai/qe
   }
 }
 ```
-See [Steane code example](https://haiqu-ai.github.io/qecx/examples#steane-code-example) in the docs for a detailed field-by-field walkthough of a of the QECX file `steane_7_1_3.qecx` for a Steane code (CSS) with n=7, k=1 and d=3.
+See [Steane code example](https://qecx.haiqu.ai/examples#steane-code-example) in the docs for a detailed field-by-field walkthough of a of the QECX file `steane_7_1_3.qecx` for a Steane code (CSS) with n=7, k=1 and d=3.
 
 The same document can also be stored as a ZIP archive, to compress its circuits and matrices, which is useful
-for large QECX files. See [Format Specification](https://haiqu-ai.github.io/qecx/format_specification/#containers) for more details.
+for large QECX files. See [Format Specification](https://qecx.haiqu.ai/format_specification/#containers) for more details.
 
 ## Example `.qecx` files
 
@@ -194,7 +194,7 @@ print(all_files) # print all code names available in examples (same as the table
 ```
 
 More QECX files for a range of codes are available in Haiqu's public
-[QEC code library](https://dashboard.haiqu.ai/qec). For more details, see the [Examples](https://haiqu-ai.github.io/qecx/examples/)
+[QEC code library](https://dashboard.haiqu.ai/qec). For more details, see the [Examples](https://qecx.haiqu.ai/examples/)
 section in the docs.
 
 ## Tutorials
@@ -205,7 +205,7 @@ section in the docs.
   scratch, validate and save it, edit and repair files, and write a code with more than one
   logical qubit.
 
-For more details, see the [Tutorials](https://haiqu-ai.github.io/qecx/tutorials/)
+For more details, see the [Tutorials](https://qecx.haiqu.ai/tutorials/)
 section in the docs.
 
 ## Development

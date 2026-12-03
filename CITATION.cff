@@ -8,7 +8,7 @@ title: "python-qecx: Python reference implementation of the Quantum Error Correc
 version: 0.1.0
 date-released: "2026-12-03"
 repository-code: "https://github.com/haiqu-ai/qecx"
-url: "https://haiqu-ai.github.io/qecx/"
+url: "https://qecx.haiqu.ai/"
 abstract: >-
   python-qecx is the Python reference implementation of the Quantum Error Correction
   eXchange format (QECX), a portable, self-contained and toolkit-agnostic file format for
@@ -27,7 +27,7 @@ license: Apache-2.0
 preferred-citation:
   type: standard
   title: "Quantum Error Correction eXchange format (QECX) Specification, version 0.1"
-  url: "https://haiqu-ai.github.io/qecx/format_specification/"
+  url: "https://qecx.haiqu.ai/format_specification/"
   authors:
     - name: Haiqu Inc.
   year: 2026
