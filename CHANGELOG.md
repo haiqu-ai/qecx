@@ -11,8 +11,6 @@ under Added, Changed, Fixed and Removed, and name the format versions they read 
 
 ## [0.1.1] - 2026-12-10
 
-Reads and writes format version 0.1.
-
 ### Fixed
 
 - Loading and saving documents no longer slows down about tenfold under openqasm3 1.0.2, whose
@@ -21,6 +19,8 @@ Reads and writes format version 0.1.
 ## [0.1.0] - 2026-12-03
 
 Initial release.
+
+Reads and writes format version 0.1.
 
 [0.1.1]: https://github.com/haiqu-ai/qecx/releases/tag/v0.1.1
 [0.1.0]: https://github.com/haiqu-ai/qecx/releases/tag/v0.1.0
