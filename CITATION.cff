@@ -5,8 +5,8 @@ message: >-
   software itself.
 type: software
 title: "python-qecx: Python reference implementation of the Quantum Error Correction eXchange format (QECX)"
-version: 0.1.0
-date-released: "2026-12-03"
+version: 0.1.1
+date-released: "2026-12-10"
 repository-code: "https://github.com/haiqu-ai/qecx"
 url: "https://qecx.haiqu.ai/"
 abstract: >-
