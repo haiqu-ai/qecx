@@ -5,7 +5,9 @@
 # TestPyPI: a trial of the publishing setup, with the branch's .devN version.
 #
 # To release, tag develop's tip once CHANGELOG.md has the version's entry and
-# CITATION.cff its version, and push the tag.
+# CITATION.cff its version, and push the tag. Then fast-forward main to the tag
+# (git push origin vX.Y.Z^{commit}:main). Nothing is merged into main, so it never
+# has commits that develop lacks.
 #
 # Uploads use trusted publishing, so no token is stored here: PyPI and TestPyPI each
 # list this workflow, with the environment of its job, as a trusted publisher.
