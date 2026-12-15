@@ -1,12 +1,20 @@
-# Checks every pull request and every push to main: code style, notebooks, the
-# wheel, the tests against the installed wheel, and the docs site.
+# Checks every pull request and every push to main and develop: code style,
+# notebooks, the wheel, the tests against the installed wheel, and the docs site.
+# The Release workflow runs it too, on the tag, and publishes the wheel its build
+# job made.
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      slow-tests:
+        description: Also run the tests marked slow.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -95,7 +103,7 @@ jobs:
           . /tmp/wheel-env/bin/activate
           pip install "$(ls dist/*.whl)[viewer]" pytest
           python -c "import qecx; assert '/site-packages/' in qecx.__file__, qecx.__file__"
-          pytest tests/ -v
+          pytest tests/ -v ${{ inputs.slow-tests && '-m "slow or not slow"' || '' }}
 
   docs:
     # The docs site, with warnings as errors (the Makefile's html target).

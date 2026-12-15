@@ -1,0 +1,159 @@
+# Publishes a release when a v* tag is pushed: the CI checks on the tag (slow tests
+# included), then TestPyPI and a check of what it serves, then PyPI and the same check,
+# then the GitHub Release with the wheel and the sdist. Every upload is the wheel and
+# sdist that CI's build job made and tested. Run by hand on a branch, it stops after
+# TestPyPI: a trial of the publishing setup, with the branch's .devN version.
+#
+# To release, tag develop's tip once CHANGELOG.md has the version's entry and
+# CITATION.cff its version, and push the tag. Then fast-forward main to the tag
+# (git push origin vX.Y.Z^{commit}:main). Nothing is merged into main, so it never
+# has commits that develop lacks.
+#
+# Uploads use trusted publishing, so no token is stored here: PyPI and TestPyPI each
+# list this workflow, with the environment of its job, as a trusted publisher.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run per tag at a time; a second one waits rather than cancelling the first.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    with:
+      slow-tests: true
+
+  version-files:
+    # Before any upload: TestPyPI never takes new files for a version it has.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check that CHANGELOG.md and CITATION.cff are at the tag's version
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          # The changelog entry becomes the Release notes.
+          python3 .github/scripts/release_notes.py "${TAG#v}" > /dev/null
+          if ! grep -qx "version: ${TAG#v}" CITATION.cff; then
+            echo "CITATION.cff is not at version ${TAG#v}." >&2
+            exit 1
+          fi
+
+  testpypi:
+    needs: [ci, version-files]
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/python-qecx/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Check that the version is the tag's
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: ls "dist/python_qecx-${TAG#v}-py3-none-any.whl" "dist/python_qecx-${TAG#v}.tar.gz"
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          # A rerun finds its files there already; the check job still compares them.
+          skip-existing: true
+
+  check-testpypi:
+    needs: testpypi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - run: python .github/scripts/check_index.py testpypi dist/
+
+  pypi:
+    needs: check-testpypi
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/python-qecx/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+
+  check-pypi:
+    needs: pypi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - run: python .github/scripts/check_index.py pypi dist/
+
+  github-release:
+    # Creates the Release unless someone made it already, then attaches the files
+    # that went to PyPI, replacing any of the same name.
+    needs: check-pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Create the Release and attach the files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            python .github/scripts/release_notes.py "$version" > notes.md
+            prerelease=()
+            if [[ "$version" =~ (a|b|rc)[0-9]*$ ]]; then prerelease=(--prerelease); fi
+            gh release create "$TAG" --verify-tag --title "python-qecx $version" \
+              --notes-file notes.md "${prerelease[@]}"
+          fi
+          gh release upload "$TAG" dist/* --clobber
