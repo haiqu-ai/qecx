@@ -9,6 +9,23 @@ release adds that heading. At a release, it becomes `## [X.Y.Z] - YYYY-MM-DD`, w
 link reference to the release at the end of this file. Later releases list their changes
 under Added, Changed, Fixed and Removed, and name the format versions they read and write.
 
+## [Unreleased]
+
+### Added
+
+- `minimum_version` returns the lowest format version that covers every format feature a
+  document uses, and `required_features` returns the names of the used features that a reader
+  must understand. Both take the document as a dictionary, so tools that write QECX files
+  without `QECXDocument` can set `qec_version` and `required_features` with them.
+
+### Changed
+
+- Written documents declare the lowest format version that covers the format features they
+  use, instead of the newest version the package supports; a document that uses none declares
+  0.1. Features that a reader must understand are listed in the top-level field
+  `required_features`, which is left out when there are none. This applies to
+  `QECXDocument.save`, `dumps` and `to_dict`, and to `dump_qecx`.
+
 ## [0.1.1] - 2026-12-10
 
 ### Fixed

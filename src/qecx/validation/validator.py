@@ -26,7 +26,7 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterator, Literal
+from typing import Any, Callable, Literal
 
 import numpy as np
 from beartype import beartype
@@ -37,6 +37,7 @@ from qiskit.circuit import QuantumCircuit
 from . import rules
 from .boundary_barrier import find_boundary_barriers
 from .condition_profile import find_condition_profile_violations
+from .features import _iter_variants_with_paths
 from .helper_reset import find_unreset_qubits
 from .readout_bits import find_unmeasured_bits
 from ..io._load_pipeline import _read_and_resolve
@@ -62,8 +63,8 @@ except ImportError:
 _HAS_QASM3 = importlib.util.find_spec("qiskit_qasm3_import") is not None
 
 
-# Current QECX exchange format version: the version the bundled schema describes
-# and that producers stamp. The validator accepts a range around it (_check_version).
+# Current QECX exchange format version: the version the bundled schema describes.
+# The validator accepts a range around it (_check_version).
 CURRENT_QECX_VERSION: str = "0.1"
 
 
@@ -4005,12 +4006,12 @@ class QECXSemanticValidator:
                 )
             defined_keys.add(key)
 
-        for var_path, variant in self._iter_all_variants(data):
+        for var_path, variant in _iter_variants_with_paths(data):
             errors.extend(
                 self._check_variant_references(variant, var_path, defined_keys)
             )
 
-        # _iter_all_variants only yields operation-shaped variants (those
+        # _iter_variants_with_paths only yields operation-shaped variants (those
         # with qasm/qregs/cregs); ECC variants have a different shape and
         # are walked separately.
         ecc = data.get("error_correction_cycle")
@@ -4133,144 +4134,6 @@ class QECXSemanticValidator:
                     return entry.get("size")
 
         return None
-
-    # Traversal helpers (public for use by external tools)
-
-    # Operation types and their container shapes. Kept in one place so the
-    # traversal helpers and external callers agree on the layout.
-    _FLAT_DV_TYPES: tuple[str, ...] = ("syndrome_measurement",)
-    _KEYED_DV_TYPES: tuple[str, ...] = (
-        "state_preparation", "data_measurement", "reset",
-    )
-
-    def _iter_default_variants(
-        self, data: dict
-    ) -> Iterator[tuple[str, str | None, str, dict]]:
-        """Yield ``(operation_type, outer_key, variant_key, variant_dict)``
-        for every variant of a flat or keyed default/variants operation.
-
-        ``outer_key`` is ``None`` for flat containers (currently only
-        ``syndrome_measurement``) and the target state / basis string for
-        keyed containers.
-        """
-        operations = data.get("operations")
-        if not isinstance(operations, dict):
-            return
-        for comp_type in self._FLAT_DV_TYPES:
-            comp = operations.get(comp_type)
-            if not isinstance(comp, dict):
-                continue
-            variants = comp.get("variants")
-            if not isinstance(variants, dict):
-                continue
-            for var_key, variant in variants.items():
-                if isinstance(variant, dict):
-                    yield (comp_type, None, var_key, variant)
-        for comp_type in self._KEYED_DV_TYPES:
-            comp = operations.get(comp_type)
-            if not isinstance(comp, dict):
-                continue
-            for outer_key, inner in comp.items():
-                if not isinstance(inner, dict):
-                    continue
-                variants = inner.get("variants")
-                if not isinstance(variants, dict):
-                    continue
-                for var_key, variant in variants.items():
-                    if isinstance(variant, dict):
-                        yield (comp_type, outer_key, var_key, variant)
-
-    def _iter_logical_addressing_variants(
-        self, data: dict
-    ) -> Iterator[tuple[str, str, int, str, dict]]:
-        """Yield ``(operation_type, gate_name, group_index, variant_key, variant_dict)``
-        for all logical-addressing operations.
-        """
-        operations = data.get("operations")
-        if not isinstance(operations, dict):
-            return
-        for comp_type in ("logical_gates", "logical_measurement"):
-            comp = operations.get(comp_type)
-            if not isinstance(comp, dict):
-                continue
-            for gate_name, groups in comp.items():
-                if not isinstance(groups, list):
-                    continue
-                for group_idx, group in enumerate(groups):
-                    if not isinstance(group, dict):
-                        continue
-                    variants = group.get("variants")
-                    if not isinstance(variants, dict):
-                        continue
-                    for var_key, variant in variants.items():
-                        if isinstance(variant, dict):
-                            yield (comp_type, gate_name, group_idx, var_key, variant)
-
-    def _iter_all_variants(
-        self, data: dict
-    ) -> Iterator[tuple[str, dict]]:
-        """Yield ``(json_path, variant_dict)`` for every variant in the file.
-
-        For keyed containers the path includes the outer key, e.g.
-        ``operations.state_preparation.0.variants.non_ft``.
-        """
-        operations = data.get("operations")
-        if not isinstance(operations, dict):
-            return
-
-        # Flat default/variants operations
-        for comp_type in self._FLAT_DV_TYPES:
-            comp = operations.get(comp_type)
-            if not isinstance(comp, dict):
-                continue
-            variants = comp.get("variants")
-            if not isinstance(variants, dict):
-                continue
-            for var_key, variant in variants.items():
-                if isinstance(variant, dict):
-                    path = f"operations.{comp_type}.variants.{var_key}"
-                    yield (path, variant)
-
-        # Keyed default/variants operations
-        for comp_type in self._KEYED_DV_TYPES:
-            comp = operations.get(comp_type)
-            if not isinstance(comp, dict):
-                continue
-            for outer_key, inner in comp.items():
-                if not isinstance(inner, dict):
-                    continue
-                variants = inner.get("variants")
-                if not isinstance(variants, dict):
-                    continue
-                for var_key, variant in variants.items():
-                    if isinstance(variant, dict):
-                        path = (
-                            f"operations.{comp_type}.{outer_key}"
-                            f".variants.{var_key}"
-                        )
-                        yield (path, variant)
-
-        # Logical-addressing operations
-        for comp_type in ("logical_gates", "logical_measurement"):
-            comp = operations.get(comp_type)
-            if not isinstance(comp, dict):
-                continue
-            for gate_name, groups in comp.items():
-                if not isinstance(groups, list):
-                    continue
-                for group_idx, group in enumerate(groups):
-                    if not isinstance(group, dict):
-                        continue
-                    variants = group.get("variants")
-                    if not isinstance(variants, dict):
-                        continue
-                    for var_key, variant in variants.items():
-                        if isinstance(variant, dict):
-                            path = (
-                                f"operations.{comp_type}.{gate_name}"
-                                f"[{group_idx}].variants.{var_key}"
-                            )
-                            yield (path, variant)
 
 
 # Public API

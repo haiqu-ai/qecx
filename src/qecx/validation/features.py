@@ -53,8 +53,68 @@ class FormatFeature:
     used_in: Callable[[Mapping[str, Any]], bool]
 
 
+# The version of a document that uses no format feature.
+_BASE_VERSION: tuple[int, int] = (0, 1)
+
 # Every format feature, ordered by the version that introduced it; features of one version in the order they were added.
 FORMAT_FEATURES: tuple[FormatFeature, ...] = ()
+
+
+# Operation variants
+
+# Operation kinds holding one variant group per target state or measurement basis.
+_KEYED_KINDS: tuple[str, ...] = ("state_preparation", "data_measurement", "reset")
+
+# Operation kinds holding, per gate or observable, a list of operand groups.
+_LOGICAL_KINDS: tuple[str, ...] = ("logical_gates", "logical_measurement")
+
+
+def _iter_variant_groups(operations: dict[str, Any]) -> Iterator[tuple[str, Any]]:
+    """Yield ``(json_path, group)`` for every value of ``operations`` that sits where a variant group belongs.
+
+    Args:
+        operations (dict[str, Any]): The ``operations`` object of a serialised document.
+
+    Yields:
+        tuple[str, Any]: The value's path in the document and the value, of any JSON type;
+        ``None`` for an absent syndrome measurement.
+    """
+    yield "operations.syndrome_measurement", operations.get("syndrome_measurement")
+    for kind in _KEYED_KINDS:
+        container = operations.get(kind)
+        if isinstance(container, dict):
+            for key, group in container.items():
+                yield f"operations.{kind}.{key}", group
+    for kind in _LOGICAL_KINDS:
+        container = operations.get(kind)
+        if isinstance(container, dict):
+            for name, operand_groups in container.items():
+                if isinstance(operand_groups, list):
+                    for index, group in enumerate(operand_groups):
+                        yield f"operations.{kind}.{name}[{index}]", group
+
+
+def _iter_variants_with_paths(document: Mapping[str, Any]) -> Iterator[tuple[str, dict[str, Any]]]:
+    """Yield ``(json_path, variant)`` for every operation variant of a serialised document.
+
+    Args:
+        document (Mapping[str, Any]): A serialised document, given as its JSON object.
+
+    Yields:
+        tuple[str, dict[str, Any]]: The variant's path, such as
+        ``operations.state_preparation.0.variants.non_ft`` or
+        ``operations.logical_gates.h[0].variants.plain``, and the variant object. A container or
+        entry of the wrong JSON type is skipped.
+    """
+    operations = document.get("operations")
+    if not isinstance(operations, dict):
+        return
+    for group_path, group in _iter_variant_groups(operations):
+        variants = group.get("variants") if isinstance(group, dict) else None
+        if isinstance(variants, dict):
+            for variant_key, variant in variants.items():
+                if isinstance(variant, dict):
+                    yield f"{group_path}.variants.{variant_key}", variant
 
 
 # Document queries
@@ -75,7 +135,8 @@ def iter_variant_dicts(document: Mapping[str, Any]) -> Iterator[Mapping[str, Any
     Yields:
         Mapping[str, Any]: One variant object per operation variant of ``document``, each once.
     """
-    raise NotImplementedError
+    for _, variant in _iter_variants_with_paths(document):
+        yield variant
 
 
 @beartype
@@ -92,7 +153,9 @@ def minimum_version(document: Mapping[str, Any]) -> str:
     Returns:
         str: The format version as ``"major.minor"``, such as ``"0.1"``.
     """
-    raise NotImplementedError
+    versions = [feature.since for feature in FORMAT_FEATURES if feature.used_in(document)]
+    major, minor = max(versions, default=_BASE_VERSION)
+    return f"{major}.{minor}"
 
 
 @beartype
@@ -109,4 +172,5 @@ def required_features(document: Mapping[str, Any]) -> tuple[str, ...]:
         tuple[str, ...]: The name of each must-understand feature that ``document`` uses, in
         the order of the feature table. Empty when it uses none.
     """
-    raise NotImplementedError
+    return tuple(
+        feature.name for feature in FORMAT_FEATURES if feature.must_understand and feature.used_in(document))

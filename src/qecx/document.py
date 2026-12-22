@@ -120,7 +120,8 @@ from .model.operations import (
 )
 from .qecx_file import QECXFile
 from .validation import rules
-from .validation.validator import CURRENT_QECX_VERSION, ValidationError, validate_qecx
+from .validation.features import minimum_version, required_features
+from .validation.validator import ValidationError, validate_qecx
 
 if TYPE_CHECKING:
     from .viewer import QECXViewer, ViewerConfig
@@ -3303,7 +3304,6 @@ class QECXDocument:
             dict[str, Any]: The document's dict form.
         """
         content: dict[str, Any] = {
-            "qec_version": CURRENT_QECX_VERSION,
             "code": _code_to_dict(self._code_data, self._code_name),
             "register_template": _register_template_to_dict(self._register_template),
             "operations": _operations_to_dict(self._operations),
@@ -3316,7 +3316,11 @@ class QECXDocument:
         properties = _properties_to_dict(self._properties, self._references)
         if properties:
             content["properties"] = properties
-        return content
+        header: dict[str, Any] = {"qec_version": minimum_version(content)}
+        must_understand = required_features(content)
+        if must_understand:
+            header["required_features"] = list(must_understand)
+        return {**header, **content}
 
     def dumps(self) -> str:
         """Return the document as inline JSON text.

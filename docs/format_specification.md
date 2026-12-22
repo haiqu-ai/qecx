@@ -41,10 +41,9 @@ An inline-container document is a UTF-8 JSON document with the following top-lev
 [`properties`](#4-properties-metadata-and-provenance) are optional. A file
 omitting any or all of the optional sections is fully valid.
 
-**Versioning:** `qec_version` uses `"major.minor"` format. The value declares the minimum
-spec version needed to fully interpret all features in the file. See
-[§9](#9-versioning-and-compatibility) for the full versioning model and guidelines for spec
-editors.
+**Versioning:** `qec_version` uses `"major.minor"` format. See
+[§9](#9-versioning-and-compatibility) for the version a file declares, the versioning model and
+guidelines for spec editors.
 
 ---
 
@@ -2010,7 +2009,7 @@ support and the metadata.
 `decoder_config` is an optional additive section. A file that omits it is fully
 valid, exactly as for `qubit_layout` and `properties`. Because the top-level document is an
 open object, an optional section adds no requirement to files that omit it; introducing one
-therefore does not raise the minimum spec version a file must declare.
+therefore does not raise the version that a file without it must declare.
 
 ---
 
@@ -2031,7 +2030,7 @@ tolerated for forward compatibility (`Ignored`).
 |---|---|---|---|
 | `FMT_DOC_VERSION_MAJOR_SUPPORTED` | A file's major schema version must be one the consumer supports. | Major version unsupported by the consumer | Error |
 | `FMT_DOC_VERSION_MINOR_SUPPORTED` | A file's minor schema version must not exceed the consumer's supported minor version for its major. | File minor > the consumer's supported minor | Warning |
-| `FMT_DOC_VERSION_COVERS_FEATURES` | A file's `qec_version` must be at least the version that introduced each format feature the file uses. | `qec_version` older than the version a feature used in the file needs | Error |
+| `FMT_DOC_VERSION_COVERS_FEATURES` | A file's `qec_version` must be at least the version that introduced each format feature (§9 *Format features*) the file uses. | `qec_version` older than the version a feature used in the file needs | Error |
 | `FMT_DOC_REQUIRED_FEATURES_LIST` | When present, `required_features` must be an array of unique strings. | `required_features` not an array, holding a non-string, or holding a name twice | Error |
 | `FMT_DOC_REQUIRED_FEATURES_KNOWN` | Every name in `required_features` must be a format feature the consumer knows. | A `required_features` entry names a feature unknown to the consumer | Error |
 | `FMT_DOC_REQUIRED_FEATURES_COMPLETE` | `required_features` must name exactly the must-understand features the file uses; an absent `required_features` names none. | A must-understand feature used in the file is not listed, or a listed feature is not a must-understand feature the file uses | Error |
@@ -2310,12 +2309,27 @@ logic for existing fields. In particular:
 field values with v0.1-compatible values (or remove v0.2-only optional fields). The resulting
 file must pass a v0.1 validator with no errors. If this test fails, the change is major.
 
+### Format features
+
+A **format feature** is an addition that a minor version makes to the format and that a file
+may or may not use, such as an optional field. The `required_features` field, which lists
+format features, is not itself one. Each format feature has three properties:
+
+- **Name:** the identifier of the feature, unique among all format features.
+- **Introducing version:** the format version that added the feature.
+- **Must-understand:** whether a consumer has to understand the feature to read a file that
+  uses it. A feature for which this holds is a **must-understand feature**.
+
+The specification of a new minor version registers each format feature it adds, with these
+three properties.
+
 ### `qec_version` semantics
 
-The value declares the minimum spec version needed to fully interpret all features in the
-file. A file that uses only v0.1 features should declare `"0.1"` even if the producing tool
-supports v0.2. This minimises spurious version warnings when the file is consumed by older
-consumers.
+A file must declare at least the introducing version of every
+[format feature](#format-features) it uses. A producer should declare the lowest version that
+meets this requirement, which is `"0.1"` for a file that uses no format feature, even if it
+supports newer versions. Older consumers then report a version mismatch only for files that use
+a feature newer than the version they support.
 
 ### Schema design guidelines
 
