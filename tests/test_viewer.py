@@ -525,6 +525,16 @@ def test_html_names_unknown_required_features(steane_qecx_dict: dict, tmp_path: 
     assert _UNKNOWN_FEATURE in output
 
 
+def test_html_names_every_unknown_required_feature(tmp_path: Path) -> None:
+    """The HTML view of a document requiring several unknown features names each of them."""
+    names = ["first_unknown_feature", "second_unknown_feature"]
+    path = listing_required_features(VALID_DIR / "steane_7_1_3.qecx", tmp_path, names)
+
+    output = load_qecx(path, validate=False).view(circuit_mode="none")._repr_html_()
+
+    assert all(name in output for name in names)
+
+
 def test_rich_summary_prints_an_unknown_feature_name_with_markup_literally(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """An unknown feature name that reads as terminal markup is printed as written."""

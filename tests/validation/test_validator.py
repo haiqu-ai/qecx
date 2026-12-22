@@ -1929,6 +1929,14 @@ def test_version_minor(steane_qecx_dict: dict) -> None:
     assert triples(findings) == [("VERSION_MINOR", "qec_version", "warning")]
 
 
+def test_a_document_declaring_the_current_version_validates_without_findings(steane_qecx_dict: dict) -> None:
+    """A valid document that declares the newest format version the package supports yields no finding."""
+    def mutate(d: dict) -> None:
+        d["qec_version"] = CURRENT_QECX_VERSION
+
+    assert mutate_and_validate(steane_qecx_dict, mutate) == []
+
+
 # Format features and required features
 #
 # The cases install the test-only features of ``sample_format_features``:
@@ -2007,6 +2015,12 @@ def test_version_features_ignores_a_malformed_declared_version(
         sample_format_features: SampleFormatFeatures, subsystem_css_qecx_dict: dict) -> None:
     """A ``qec_version`` that is not a ``"major.minor"`` string yields no ``VERSION_FEATURES`` finding."""
     assert _feature_findings(subsystem_css_qecx_dict, sample_format_features, "two") == []
+
+
+def test_version_features_accepts_a_very_long_declared_version(
+        sample_format_features: SampleFormatFeatures, subsystem_css_qecx_dict: dict) -> None:
+    """A ``qec_version`` with more digits than Python converts to a number does not raise and yields no feature finding."""
+    assert _feature_findings(subsystem_css_qecx_dict, sample_format_features, "0." + "9" * 5000) == []
 
 
 def test_required_features_known_flags_each_unknown_entry(
