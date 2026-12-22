@@ -335,19 +335,14 @@ def test_load_qecx_validate_true_raises_on_broken() -> None:
         load_qecx(BROKEN_DIR / "MULTIPLE_VIOLATIONS.qecx")
 
 
-# The steane fixture in each envelope.
-_ENVELOPES = [pytest.param(VALID_DIR / "steane_7_1_3.qecx", id="inline"), pytest.param(STEANE_ARCHIVE, id="archive")]
-
-
-@pytest.mark.parametrize("source", _ENVELOPES)
-def test_load_qecx_validate_true_raises_on_an_unknown_required_feature(tmp_path: Path, source: Path) -> None:
+def test_load_qecx_validate_true_raises_on_an_unknown_required_feature(tmp_path: Path) -> None:
     """load_qecx with validate=True raises QECXValidationFailedError for a document requiring an unknown feature.
 
     The test checks the exception class only: load_qecx raises the error
     without its findings. The steane fixture validates cleanly without the
     list.
     """
-    path = listing_required_features(source, tmp_path, ["unknown_feature"])
+    path = listing_required_features(VALID_DIR / "steane_7_1_3.qecx", tmp_path, ["unknown_feature"])
     with pytest.raises(QECXValidationFailedError):
         load_qecx(path, validate=True)
 

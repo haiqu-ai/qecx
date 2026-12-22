@@ -31,7 +31,6 @@ from qecx.validation.validator import _ALL_REGISTER_PURPOSES
 from ..conftest import (
     BROKEN_DIR,
     STEANE_ARCHIVE,
-    VALID_DIR,
     SampleFormatFeatures,
     feature_version,
     fixture_id,
@@ -2070,6 +2069,8 @@ def test_required_features_accepts_the_used_must_understand_features(
     assert _feature_findings(request.getfixturevalue(base), sample_format_features, "0.2", required) == []
 
 
+# The color code uses the must-understand feature, so a non-list read as an empty list would report it
+# missing, and a repeated name counted twice would not match the one used feature.
 @pytest.mark.parametrize(
     ("base", "required"),
     [("color_code_qecx_dict", _UNKNOWN_FEATURE),
@@ -2078,45 +2079,22 @@ def test_required_features_accepts_the_used_must_understand_features(
      ("steane_qecx_dict", [5]),
      ("color_code_qecx_dict", ["must_understand", "must_understand"])],
     ids=["string", "object", "non_string_beside_used_feature", "non_string_only", "repeated_name"])
-def test_required_features_rules_skip_a_mistyped_list_or_entry(
+def test_required_features_shape_reports_a_schema_error_and_no_feature_finding(
         sample_format_features: SampleFormatFeatures, request: pytest.FixtureRequest, base: str,
         required: Any) -> None:
-    """A non-list ``required_features`` gives no feature finding; a non-string entry is skipped; a repeated name counts once.
+    """A ``required_features`` not an array of distinct strings is a ``JSON_SCHEMA`` error in it and no feature-rule finding."""
+    found = triples(_validate_listing(request.getfixturevalue(base), sample_format_features, "0.2", required))
+    schema = [t for t in found if t[0] == "JSON_SCHEMA"]
 
-    The color code uses the must-understand feature, so a non-list read as
-    an empty list would report it missing, and a repeated name counted twice
-    would not match the one used feature.
-    """
-    findings = _feature_findings(request.getfixturevalue(base), sample_format_features, "0.2", required)
-
-    assert findings == []
-
-
-@pytest.mark.parametrize(
-    "required",
-    [pytest.param(_UNKNOWN_FEATURE, id="string"),
-     pytest.param({}, id="object"),
-     pytest.param(["must_understand", 5], id="non_string_entry"),
-     pytest.param(["must_understand", "must_understand"], id="repeated_name")])
-def test_required_features_shape_reports_schema_error(
-        sample_format_features: SampleFormatFeatures, color_code_qecx_dict: dict, required: Any) -> None:
-    """A ``required_features`` that is not an array of distinct strings is a ``JSON_SCHEMA`` error at or below the field."""
-    findings = [t for t in triples(_validate_listing(color_code_qecx_dict, sample_format_features, "0.2", required))
-                if t[0] == "JSON_SCHEMA"]
-
-    assert findings
-    assert all(severity == "error" for _, _, severity in findings)
-    assert all(path == "required_features" or path.startswith("required_features.") for _, path, _ in findings)
+    assert schema
+    assert all(severity == "error" for _, _, severity in schema)
+    assert all(path == "required_features" or path.startswith("required_features.") for _, path, _ in schema)
+    assert [t for t in found if t[0] in _FEATURE_RULES] == []
 
 
-# The steane fixture in each envelope.
-_ENVELOPES = [pytest.param(VALID_DIR / "steane_7_1_3.qecx", id="inline"), pytest.param(STEANE_ARCHIVE, id="archive")]
-
-
-@pytest.mark.parametrize("source", _ENVELOPES)
-def test_validate_qecx_file_reports_an_unknown_required_feature(tmp_path: Path, source: Path) -> None:
-    """``validate_qecx_file`` reports an unknown ``required_features`` entry as one ``REQUIRED_FEATURES_KNOWN`` error there."""
-    findings = validate_qecx_file(listing_required_features(source, tmp_path, [_UNKNOWN_FEATURE]))
+def test_validate_qecx_file_reports_an_unknown_required_feature(tmp_path: Path) -> None:
+    """An unknown ``required_features`` entry of an archive is one ``REQUIRED_FEATURES_KNOWN`` error of ``validate_qecx_file``."""
+    findings = validate_qecx_file(listing_required_features(STEANE_ARCHIVE, tmp_path, [_UNKNOWN_FEATURE]))
 
     assert triples(findings) == [("REQUIRED_FEATURES_KNOWN", "required_features[0]", "error")]
 

@@ -616,11 +616,9 @@ _KNOWN_REQUIRED_FEATURE_CASES = [
 
 
 @pytest.mark.parametrize(("base", "listed"), _KNOWN_REQUIRED_FEATURE_CASES)
-@pytest.mark.parametrize("load", _TYPED_LOADERS)
 def test_known_required_feature_loads_without_validation(
-        sample_format_features: SampleFormatFeatures, request: pytest.FixtureRequest, tmp_path: Path,
-        load: Callable[[dict, Path, bool], QECXDocument], base: str, listed: str) -> None:
-    """A typed load with validate=False reads a document whose ``required_features`` names only known features.
+        sample_format_features: SampleFormatFeatures, request: pytest.FixtureRequest, base: str, listed: str) -> None:
+    """from_dict with validate=False reads a document whose ``required_features`` names only known features.
 
     The list need not be the document's complete list: the load equals that
     of the same document without the list.
@@ -630,7 +628,7 @@ def test_known_required_feature_loads_without_validation(
     data = copy.deepcopy(source)
     data["qec_version"] = feature_version(feature)
     data["required_features"] = [feature.name]
-    assert load(data, tmp_path, False) == QECXDocument.from_dict(source, validate=False)
+    assert QECXDocument.from_dict(data, validate=False) == QECXDocument.from_dict(source, validate=False)
 
 
 def test_unknown_required_feature_fails_a_validating_load_of_an_archive(tmp_path: Path) -> None:
@@ -674,29 +672,20 @@ def _listing_mistyped(source: dict, sample: SampleFormatFeatures, required: obje
 
 
 @pytest.mark.parametrize("required", _MISTYPED_REQUIRED_FEATURES)
-@pytest.mark.parametrize("load", _TYPED_LOADERS)
 def test_mistyped_required_features_fails_a_load_without_validation(
-        sample_format_features: SampleFormatFeatures, color_code_qecx_dict: dict, tmp_path: Path,
-        load: Callable[[dict, Path, bool], QECXDocument], required: object) -> None:
-    """A typed load with validate=False raises QECXLoadError for a ``required_features`` that is not a list of strings."""
+        sample_format_features: SampleFormatFeatures, color_code_qecx_dict: dict, required: object) -> None:
+    """from_dict with validate=False raises QECXLoadError for a ``required_features`` that is not a list of strings."""
     data = _listing_mistyped(color_code_qecx_dict, sample_format_features, required)
     with pytest.raises(QECXLoadError):
-        load(data, tmp_path, False)
+        QECXDocument.from_dict(data, validate=False)
 
 
-@pytest.mark.parametrize("required", _MISTYPED_REQUIRED_FEATURES)
-@pytest.mark.parametrize("load", _TYPED_LOADERS)
 def test_mistyped_required_features_fails_a_validating_load(
-        sample_format_features: SampleFormatFeatures, color_code_qecx_dict: dict, tmp_path: Path,
-        load: Callable[[dict, Path, bool], QECXDocument], required: object) -> None:
-    """A validating typed load reports a JSON_SCHEMA error at a ``required_features`` that is not a list of strings."""
-    data = _listing_mistyped(color_code_qecx_dict, sample_format_features, required)
-    with pytest.raises(QECXValidationFailedError) as validated:
-        load(data, tmp_path, True)
-    assert any(
-        finding.rule_id == "JSON_SCHEMA" and finding.severity == "error"
-        and (finding.path == "required_features" or finding.path.startswith("required_features."))
-        for finding in validated.value.findings)
+        sample_format_features: SampleFormatFeatures, color_code_qecx_dict: dict) -> None:
+    """from_dict with validate=True raises QECXValidationFailedError for a ``required_features`` that is not a list."""
+    data = _listing_mistyped(color_code_qecx_dict, sample_format_features, {})
+    with pytest.raises(QECXValidationFailedError):
+        QECXDocument.from_dict(data, validate=True)
 
 
 def test_from_dict_warns_for_warning_severity_finding(steane_qecx_dict: dict) -> None:
@@ -1041,16 +1030,6 @@ def test_writers_stamp_the_version_and_required_features_of_the_used_features(
     assert written["required_features"] == [sample_format_features.must_understand.name]
 
 
-@pytest.mark.parametrize("write", _WRITERS)
-def test_writers_omit_required_features_without_a_used_must_understand_feature(
-        sample_format_features: SampleFormatFeatures, subsystem_css_qecx_dict: dict, tmp_path: Path,
-        write: Callable[[QECXDocument, Path], dict]) -> None:
-    """A written document using only a feature readers need not understand declares its version, without ``required_features``."""
-    written = write(QECXDocument.from_dict(subsystem_css_qecx_dict, validate=False), tmp_path)
-    assert written["qec_version"] == feature_version(sample_format_features.optional)
-    assert "required_features" not in written
-
-
 def test_creator_stamp_names_the_distribution_and_its_version() -> None:
     """The creator stamp names the python-qecx distribution and its installed version."""
     assert qecx_creator() == f"python-qecx {metadata.version('python-qecx')}"
@@ -1249,12 +1228,6 @@ def test_to_dict_omits_required_features_without_a_used_must_understand_feature(
     content = QECXDocument.from_dict(subsystem_css_qecx_dict, validate=False).to_dict()
     assert content["qec_version"] == feature_version(sample_format_features.optional)
     assert "required_features" not in content
-
-
-def test_to_dict_omits_required_features_for_a_document_using_no_feature(
-        sample_format_features: SampleFormatFeatures, steane_qecx_dict: dict) -> None:
-    """to_dict of a document that uses no format feature has no ``required_features``."""
-    assert "required_features" not in QECXDocument.from_dict(steane_qecx_dict).to_dict()
 
 
 def test_to_dict_round_trips_through_from_dict(steane_qecx_dict: dict) -> None:

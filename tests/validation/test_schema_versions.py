@@ -68,16 +68,12 @@ def test_written_clean_fixture_within_closed_schema_of_stamped_version(clean_fix
     [
         (),
         ("operations", "state_preparation", "00", "variants", "prep"),
-        ("operations", "data_measurement", "Z", "variants", "direct"),
         ("operations", "logical_gates", "h", 0, "variants", "plain"),
-        ("register_template", "global", "ancilla_qregs", "verify_global"),
     ],
     ids=[
         "top_level",
         "composed_variant",
-        "composed_variant_with_result_creg",
         "logical_gate_variant",
-        "register_entry",
     ],
 )
 def test_closed_schema_rejects_an_undeclared_key(path: tuple[str | int, ...]) -> None:

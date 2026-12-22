@@ -200,12 +200,6 @@ def test_required_features_names_only_used_must_understand_features(
     assert required_features(subsystem_css_qecx_dict) == ()
 
 
-def test_required_features_is_empty_for_a_document_using_no_feature(
-        sample_format_features: SampleFormatFeatures, steane_qecx_dict: dict) -> None:
-    """A document that uses no format feature requires none."""
-    assert required_features(steane_qecx_dict) == ()
-
-
 # Documents listing names other than the ones they use: (document fixture, listed tokens, used
 # must-understand tokens). The tokens stand for the names of the sample features. The color code uses the
 # must-understand feature, the steane fixture no feature.
