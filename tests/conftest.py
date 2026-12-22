@@ -217,95 +217,60 @@ def load_schema(version: str = CURRENT_QECX_VERSION) -> dict:
 # than the version it declares.
 # ---------------------------------------------------------------------------
 
-# Keywords whose value maps names to subschemas.
-_SCHEMA_MAP_KEYWORDS = frozenset({"$defs", "properties", "patternProperties", "dependentSchemas"})
-# Keywords whose value is a list of subschemas.
-_SCHEMA_LIST_KEYWORDS = frozenset({"allOf", "anyOf", "oneOf", "prefixItems"})
-# Keywords whose value is a single subschema.
-_SCHEMA_KEYWORDS = frozenset({
-    "additionalProperties", "contains", "else", "if", "items", "not", "propertyNames", "then",
-    "unevaluatedItems", "unevaluatedProperties"})
-
-
 def closed_schema(schema: dict[str, Any]) -> dict[str, Any]:
     """A copy of a bundled schema that rejects every object key the schema does not define.
 
-    An object a schema extends through ``allOf`` (a base, such as the fields
-    every operation variant shares) stays open itself, so the keys the
+    A definition that some schema extends through ``allOf`` (a base, such as
+    the fields every operation variant shares) loses its
+    ``additionalProperties: true`` but stays open itself, so the keys the
     extending schema declares beside it still count; each schema extending it
-    is closed instead, and a use of the base on its own is wrapped in a
-    closed ``allOf``. Every other object marked ``additionalProperties: true``
+    is closed instead, and a use of the base on its own is closed beside its
+    reference. Every other object marked ``additionalProperties: true``
     is closed. Every other object is kept as it is: one that leaves
     ``additionalProperties`` unset, such as a free-form parameter map, or that
     already bounds it. The input is not modified.
 
     Args:
         schema (dict[str, Any]): A parsed JSON Schema (Draft 2020-12) whose
-            ``allOf`` bases are referenced as ``#/$defs/<name>``.
+            ``allOf`` bases are referenced as ``#/$defs/<name>``, and in which
+            every JSON object holding ``additionalProperties: true``, an
+            ``allOf`` or a string ``$ref`` is a subschema.
 
     Returns:
         dict[str, Any]: The closed copy.
     """
-    bases = frozenset(
-        member["$ref"] for node in _subschemas(schema) for member in node.get("allOf", ())
-        if isinstance(member, dict) and isinstance(member.get("$ref"), str))
-    return _close(schema, bases, is_base=False)
-
-
-def _subschemas(schema: Any) -> Iterator[dict[str, Any]]:
-    """Every object subschema of ``schema``, ``schema`` included."""
-    if not isinstance(schema, dict):
-        return
-    yield schema
-    for key, value in schema.items():
-        if key in _SCHEMA_MAP_KEYWORDS:
-            for subschema in value.values():
-                yield from _subschemas(subschema)
-        elif key in _SCHEMA_LIST_KEYWORDS:
-            for subschema in value:
-                yield from _subschemas(subschema)
-        elif key in _SCHEMA_KEYWORDS:
-            yield from _subschemas(value)
-
-
-def _close_use(schema: Any, bases: frozenset[str]) -> Any:
-    """Close a subschema that applies on its own, wrapping a whole use of a base."""
-    if isinstance(schema, dict) and schema.get("$ref") in bases:
-        return {"allOf": [copy.deepcopy(schema)], "unevaluatedProperties": False}
-    return _close(schema, bases, is_base=False)
-
-
-def _close(schema: Any, bases: frozenset[str], *, is_base: bool) -> Any:
-    """Closed copy of ``schema``; ``is_base`` marks a base, which only loses ``additionalProperties: true``."""
-    if not isinstance(schema, dict):
-        return schema
-    closed: dict[str, Any] = {}
-    for key, value in schema.items():
-        if key == "$defs":
-            closed[key] = {
-                name: _close(subschema, bases, is_base=f"#/$defs/{name}" in bases)
-                for name, subschema in value.items()}
-        elif key in _SCHEMA_MAP_KEYWORDS:
-            closed[key] = {name: _close_use(subschema, bases) for name, subschema in value.items()}
-        elif key == "allOf":
-            # A base referenced here is composed, not used whole: the reference stays.
-            closed[key] = [_close(subschema, bases, is_base=False) for subschema in value]
-        elif key in _SCHEMA_LIST_KEYWORDS:
-            closed[key] = [_close_use(subschema, bases) for subschema in value]
-        elif key in _SCHEMA_KEYWORDS:
-            closed[key] = _close_use(value, bases)
-        else:
-            # Any other keyword holds data or annotations, not subschemas.
-            closed[key] = copy.deepcopy(value)
-    if closed.get("additionalProperties") is True:
-        # A kept ``additionalProperties: true`` would mark every key evaluated,
-        # so a base drops it too; only the closing keyword is withheld.
-        del closed["additionalProperties"]
-        if not is_base:
-            closed["unevaluatedProperties"] = False
-    if any(isinstance(member, dict) and member.get("$ref") in bases for member in schema.get("allOf", ())):
-        closed["unevaluatedProperties"] = False
+    closed = copy.deepcopy(schema)
+    objects = list(_json_objects(closed))
+    bases = {ref for node in objects for ref in _composed_refs(node)}
+    base_ids = {id(closed["$defs"][ref.removeprefix("#/$defs/")]) for ref in bases}
+    member_ids = {id(member) for node in objects for member in node.get("allOf", ())}
+    for node in objects:
+        was_open = node.get("additionalProperties") is True
+        if was_open:
+            del node["additionalProperties"]
+        reference = node.get("$ref")
+        used_whole = isinstance(reference, str) and reference in bases and id(node) not in member_ids
+        if _composed_refs(node) or (was_open and id(node) not in base_ids) or used_whole:
+            node["unevaluatedProperties"] = False
     return closed
+
+
+def _json_objects(value: Any) -> Iterator[dict[str, Any]]:
+    """Every JSON object within ``value``, ``value`` included."""
+    if isinstance(value, dict):
+        yield value
+        for item in value.values():
+            yield from _json_objects(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _json_objects(item)
+
+
+def _composed_refs(node: dict[str, Any]) -> list[str]:
+    """The references that stand directly in the ``allOf`` of ``node``."""
+    return [
+        member["$ref"] for member in node.get("allOf", ())
+        if isinstance(member, dict) and isinstance(member.get("$ref"), str)]
 
 
 # ---------------------------------------------------------------------------
