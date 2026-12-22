@@ -174,3 +174,20 @@ def required_features(document: Mapping[str, Any]) -> tuple[str, ...]:
     """
     return tuple(
         feature.name for feature in FORMAT_FEATURES if feature.must_understand and feature.used_in(document))
+
+
+def _unknown_required_features(document: Mapping[str, Any]) -> list[str]:
+    """Return the names a serialised document's ``required_features`` lists that no format feature has.
+
+    Args:
+        document (Mapping[str, Any]): A serialised document, given as its JSON object.
+
+    Returns:
+        list[str]: The unknown names, in list order. An entry that is not a string is left out;
+        a ``required_features`` that is absent or not a list yields none.
+    """
+    listed = document.get("required_features")
+    if not isinstance(listed, list):
+        return []
+    known = {feature.name for feature in FORMAT_FEATURES}
+    return [name for name in listed if isinstance(name, str) and name not in known]

@@ -1997,6 +1997,12 @@ def test_version_features_accepts_a_declared_version_covering_the_used_features(
     assert _feature_findings(subsystem_css_qecx_dict, sample_format_features, qec_version) == []
 
 
+def test_version_features_ignores_features_the_document_does_not_use(
+        sample_format_features: SampleFormatFeatures, steane_qecx_dict: dict) -> None:
+    """A document using no format feature may declare a version older than the features in the table."""
+    assert _feature_findings(steane_qecx_dict, sample_format_features, "0.1") == []
+
+
 def test_version_features_ignores_a_malformed_declared_version(
         sample_format_features: SampleFormatFeatures, subsystem_css_qecx_dict: dict) -> None:
     """A ``qec_version`` that is not a ``"major.minor"`` string yields no ``VERSION_FEATURES`` finding."""
@@ -2130,6 +2136,17 @@ def test_version_features_finding_names_each_uncovered_feature_with_its_version(
     assert len(messages) == 1
     assert all(feature.name in messages[0] and feature_version(feature) in messages[0] for feature in uncovered)
     assert all(feature.name not in messages[0] for feature in covered)
+
+
+def test_required_features_known_finding_names_the_unknown_feature(
+        sample_format_features: SampleFormatFeatures, steane_qecx_dict: dict) -> None:
+    """The ``REQUIRED_FEATURES_KNOWN`` finding names the unknown feature."""
+    messages = [f.message for f in _validate_listing(
+        steane_qecx_dict, sample_format_features, "0.2", [_UNKNOWN_FEATURE])
+        if f.rule_id == "REQUIRED_FEATURES_KNOWN"]
+
+    assert len(messages) == 1
+    assert _UNKNOWN_FEATURE in messages[0]
 
 
 def test_required_features_complete_finding_names_the_omitted_and_extra_features(

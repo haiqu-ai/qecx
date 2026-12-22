@@ -34,7 +34,7 @@ from numpy.typing import NDArray
 from qiskit import qasm3 as _qasm3
 from qiskit.circuit import QuantumCircuit
 
-from . import rules
+from . import features, rules
 from .boundary_barrier import find_boundary_barriers
 from .condition_profile import find_condition_profile_violations
 from .features import _iter_variants_with_paths
@@ -998,6 +998,8 @@ class QECXSemanticValidator:
 
         # Version checks
         errors.extend(self._check_version(data))
+        errors.extend(self._check_version_features(data))
+        errors.extend(self._check_required_features(data))
 
         # Archive / $ref checks
         if container == "inline":
@@ -1072,7 +1074,8 @@ class QECXSemanticValidator:
                 ValidationError(
                     "qec_version", rules.VERSION_MINOR,
                     f"File minor version {minor} is newer than loader minor "
-                    f"version {self._LOADER_MINOR}; unknown fields will be ignored.",
+                    f"version {self._LOADER_MINOR}; unknown fields are ignored unless "
+                    "'required_features' names a feature this package does not know.",
                     "warning",
                 )
             )
@@ -1094,7 +1097,27 @@ class QECXSemanticValidator:
         Returns:
             list[ValidationError]: At most one ``VERSION_FEATURES`` finding.
         """
-        raise NotImplementedError(rules.VERSION_FEATURES)
+        version = data.get("qec_version")
+        # The schema's pattern, with a length limit because int() refuses very long numbers.
+        match = re.match(r"([0-9]{1,9})\.([0-9]{1,9})$", version) if isinstance(version, str) else None
+        if match is None:
+            return []
+        declared = (int(match[1]), int(match[2]))
+        uncovered = [
+            f"'{feature.name}' needs {feature.since[0]}.{feature.since[1]}"
+            for feature in features.FORMAT_FEATURES
+            if feature.since > declared and feature.used_in(data)
+        ]
+        if not uncovered:
+            return []
+        return [
+            ValidationError(
+                "qec_version", rules.VERSION_FEATURES,
+                f"Declared version {version} does not cover every format feature "
+                f"the document uses: {', '.join(uncovered)}.",
+                "error",
+            )
+        ]
 
     def _check_required_features(self, data: dict) -> list[ValidationError]:
         """Validate the top-level ``required_features`` list against the format features.
@@ -1123,7 +1146,40 @@ class QECXSemanticValidator:
             in list order, followed by at most one
             ``REQUIRED_FEATURES_COMPLETE`` finding.
         """
-        raise NotImplementedError(f"{rules.REQUIRED_FEATURES_KNOWN}, {rules.REQUIRED_FEATURES_COMPLETE}")
+        listed = data.get("required_features", [])
+        if not isinstance(listed, list):
+            return []
+        unknown = features._unknown_required_features(data)
+        errors = [
+            ValidationError(
+                f"required_features[{index}]", rules.REQUIRED_FEATURES_KNOWN,
+                f"The document requires the format feature {name!r}, which this package does not know.",
+                "error",
+            )
+            for index, name in enumerate(listed) if name in unknown
+        ]
+        used = features.required_features(data)
+        omitted = [name for name in used if name not in listed]
+        extra = [
+            feature.name for feature in features.FORMAT_FEATURES
+            if feature.name in listed and feature.name not in used
+        ]
+        problems = []
+        if omitted:
+            problems.append(f"omits must-understand features the document uses: {', '.join(map(repr, omitted))}")
+        if extra:
+            problems.append(
+                "lists features that are not must-understand features the document uses: "
+                f"{', '.join(map(repr, extra))}")
+        if problems:
+            errors.append(
+                ValidationError(
+                    "required_features", rules.REQUIRED_FEATURES_COMPLETE,
+                    f"required_features {'; it '.join(problems)}.",
+                    "error",
+                )
+            )
+        return errors
 
     # $ref checks (REF_IN_INLINE)
 

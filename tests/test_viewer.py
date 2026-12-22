@@ -27,7 +27,14 @@ from qecx import (
 )
 from qecx import viewer as viewer_module
 
-from .conftest import BROKEN_DIR, CURRENT_QECX_VERSION, TRIVIAL_DIR, VALID_DIR, readouts_variant
+from .conftest import (
+    BROKEN_DIR,
+    CURRENT_QECX_VERSION,
+    TRIVIAL_DIR,
+    VALID_DIR,
+    listing_required_features,
+    readouts_variant,
+)
 
 
 # Construction and accessors
@@ -516,6 +523,44 @@ def test_html_names_unknown_required_features(steane_qecx_dict: dict, tmp_path: 
 
     assert output
     assert _UNKNOWN_FEATURE in output
+
+
+def test_rich_summary_prints_an_unknown_feature_name_with_markup_literally(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """An unknown feature name that reads as terminal markup is printed as written."""
+    monkeypatch.setattr(viewer_module, "_HAS_RICH", True)
+    path = listing_required_features(VALID_DIR / "steane_7_1_3.qecx", tmp_path, ["[/name]"])
+    buf = io.StringIO()
+
+    load_qecx(path, validate=False).view().summary(file=buf)
+
+    assert "[/name]" in buf.getvalue()
+
+
+def test_html_escapes_an_unknown_feature_name(tmp_path: Path) -> None:
+    """An unknown feature name that holds HTML is escaped in the HTML view."""
+    path = listing_required_features(VALID_DIR / "steane_7_1_3.qecx", tmp_path, ["<b>name</b>"])
+
+    output = load_qecx(path, validate=False).view(circuit_mode="none")._repr_html_()
+
+    assert "&lt;b&gt;name&lt;/b&gt;" in output
+    assert "<b>name</b>" not in output
+
+
+@pytest.mark.parametrize("required", [None, [1]], ids=["null", "non_string_entry"])
+def test_views_render_a_document_with_mistyped_required_features(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, required: object) -> None:
+    """The terminal summaries and the HTML view show a document whose ``required_features`` is not a list of strings."""
+    path = listing_required_features(VALID_DIR / "steane_7_1_3.qecx", tmp_path, required)
+    viewer = load_qecx(path, validate=False).view(circuit_mode="none")
+    outputs = [viewer._repr_html_()]
+    for has_rich in (True, False):
+        monkeypatch.setattr(viewer_module, "_HAS_RICH", has_rich)
+        buf = io.StringIO()
+        viewer.summary(file=buf)
+        outputs.append(buf.getvalue())
+
+    assert all("Steane" in output for output in outputs)
 
 
 # Circuit extraction

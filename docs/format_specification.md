@@ -37,7 +37,7 @@ An inline-container document is a UTF-8 JSON document with the following top-lev
 [`register_template`](#2-register_template-declarative-register-layout),
 [`operations`](#3-operations-circuit-implementations), and
 [`error_correction_cycle`](#6-error_correction_cycle-ec-cycle-composition) are required.
-[`required_features`](#format-features),
+[`required_features`](#required_features-semantics),
 [`decoder_config`](#7-decoder_config-syndrome-decoder-declaration),
 [`qubit_layout`](#5-qubit_layout-spatial-geometry-and-coordinates), and
 [`properties`](#4-properties-metadata-and-provenance) are optional. A file
@@ -2039,8 +2039,8 @@ tolerated for forward compatibility (`Ignored`).
 | `FMT_DOC_VERSION_MINOR_SUPPORTED` | A file's minor schema version must not exceed the consumer's supported minor version for its major. | File minor > the consumer's supported minor | Warning |
 | `FMT_DOC_VERSION_COVERS_FEATURES` | A file's `qec_version` must be at least the version that introduced each format feature (§9 *Format features*) the file uses. | `qec_version` older than the version a feature used in the file needs | Error |
 | `FMT_DOC_REQUIRED_FEATURES_LIST` | When present, `required_features` must be an array of unique strings. | `required_features` not an array, holding a non-string, or holding a name twice | Error |
-| `FMT_DOC_REQUIRED_FEATURES_KNOWN` | Every name in `required_features` must be a format feature the consumer knows. | A `required_features` entry names a feature unknown to the consumer | Error |
-| `FMT_DOC_REQUIRED_FEATURES_COMPLETE` | `required_features` must name exactly the must-understand features the file uses; an absent `required_features` names none. | A must-understand feature used in the file is not listed, or a listed feature is not a must-understand feature the file uses | Error |
+| `FMT_DOC_REQUIRED_FEATURES_KNOWN` | Every name in `required_features` must be a format feature the consumer knows (§9 *`required_features` semantics*). | A `required_features` entry names a feature unknown to the consumer | Error |
+| `FMT_DOC_REQUIRED_FEATURES_COMPLETE` | `required_features` must name exactly the must-understand features (§9 *Format features*) the file uses; an absent `required_features` names none. | A must-understand feature used in the file is not listed, or a listed feature is not a must-understand feature the file uses | Error |
 | `FMT_DOC_REQUIRED_TOP_LEVEL_KEYS` | A document must declare all required top-level keys: `qec_version`, `code`, `register_template`, `operations`, and `error_correction_cycle`. | Any of `qec_version`, `code`, `register_template`, `operations`, `error_correction_cycle` missing | Error |
 | `FMT_DOC_UNKNOWN_TOP_LEVEL_KEYS_IGNORED` | An unrecognized top-level key is permitted and ignored, preserving forward compatibility. | None; a key not in the defined set is tolerated | Ignored (forward compat) |
 
@@ -2266,7 +2266,9 @@ accepted type) apply only per recognized slug.
 accept any valid file with version X.Z where Z ≤ Y. A v0.2 consumer reads v0.1 files without
 error; a v0.1 consumer reads v0.1 files.
 
-A consumer silently ignores any unknown top-level key within its supported major version.
+A consumer silently ignores any unknown top-level key within its supported major version, unless
+the file's `required_features` names a feature the consumer does not know; it then
+[refuses the file](#required_features-semantics).
 
 **Forward tolerance** is best-effort: a v0.1 consumer encountering a v0.2 file should report
 the version mismatch clearly (not crash silently), but is not required to load or validate
@@ -2337,6 +2339,18 @@ A file must declare at least the introducing version of every
 meets this requirement, which is `"0.1"` for a file that uses no format feature, even if it
 supports newer versions. Older consumers then report a version mismatch only for files that use
 a feature newer than the version they support.
+
+### `required_features` semantics
+
+A consumer must refuse a file whose `required_features` names a feature it does not know, with
+an error that names the feature. Dropping such a feature silently would change what the file
+means. The refusal takes precedence over every rule by which a consumer ignores unknown keys or
+fields, and over best-effort validation of a newer file. A consumer that reads the file only to
+display it may show it, and should then say which of the listed features it does not understand.
+
+The list has an effect only on consumers that know the field, which are those supporting format
+version 0.2 or later. An older consumer ignores the list as an unknown key and can report only
+the version mismatch.
 
 ### Schema design guidelines
 

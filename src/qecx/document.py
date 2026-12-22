@@ -120,7 +120,7 @@ from .model.operations import (
 )
 from .qecx_file import QECXFile
 from .validation import rules
-from .validation.features import minimum_version, required_features
+from .validation.features import _unknown_required_features, minimum_version, required_features
 from .validation.validator import ValidationError, validate_qecx
 
 if TYPE_CHECKING:
@@ -255,6 +255,27 @@ def _run_validation(data: QECXData) -> None:
             f"Validation failed for {data.source}:\n{_finding_lines(errors)}", errors)
     for finding in findings:
         warnings.warn(f"{finding.path}: {finding.message} ({finding.rule_id})")
+
+
+def _refuse_unreadable_required_features(content: dict[str, Any]) -> None:
+    """Refuse a document whose ``required_features`` is malformed or names an unknown format feature.
+
+    Args:
+        content (dict[str, Any]): The resolved document.
+
+    Raises:
+        ValueError: If ``required_features`` names a format feature this
+            package does not know; the message names each of them.
+        TypeError: If ``required_features`` is present but not a list of
+            strings.
+    """
+    unknown = _unknown_required_features(content)
+    if unknown:
+        raise ValueError(
+            f"it requires format features this package does not know: {', '.join(map(repr, unknown))}")
+    listed = content.get("required_features", [])
+    if not isinstance(listed, list) or not all(isinstance(name, str) for name in listed):
+        raise TypeError("required_features is not a list of strings")
 
 
 def _node_path(path: str, payload: str) -> str:
@@ -1750,7 +1771,8 @@ class QECXDocument:
         Every stored reference is resolved to the object it names, so
         the returned document holds the same object graph an authored
         one does, and every payload of the loaded content records
-        where it sat.
+        where it sat. A document whose ``required_features`` is malformed
+        or names an unknown format feature is refused.
 
         Args:
             data (QECXData): The transport record carrying the resolved
@@ -1770,6 +1792,7 @@ class QECXDocument:
                 constructor's runtime type check.
         """
         content = data.content
+        _refuse_unreadable_required_features(content)
         code_dict = content["code"]
         document = cls(_code_data_from_dict(code_dict), code_name=code_dict.get("name"))
         template = _register_template_from_dict(content["register_template"])

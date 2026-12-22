@@ -14,8 +14,15 @@ under Added, Changed, Fixed and Removed, and name the format versions they read 
 ### Added
 
 - Format version 0.2, which adds the optional top-level field `required_features`. The package
-  reads format versions 0.1 and 0.2. Validation reports an error when `required_features` is
-  not an array of unique strings, whatever version the document declares.
+  reads format versions 0.1 and 0.2.
+- Validation reports an error when the declared version is older than the version that introduced
+  a format feature the document uses. Whatever version is declared, it also reports an error when
+  `required_features` is not an array of unique strings, names a feature the package does not
+  know, or does not list exactly the features the document uses that a reader must understand.
+- `QECXDocument.load`, `loads` and `from_dict` refuse a document whose `required_features` is not
+  a list of strings or names a feature the package does not know. With `validate=False` they
+  raise `QECXLoadError`. `load_qecx` with `validate=False` still reads such a document for
+  display, and the viewer's summary and HTML view name the unknown features.
 - `minimum_version` returns the lowest format version that covers every format feature a
   document uses, and `required_features` returns the names of the used features that a reader
   must understand. Both take the document as a dictionary, so tools that write QECX files
