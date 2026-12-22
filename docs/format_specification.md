@@ -21,7 +21,8 @@ An inline-container document is a UTF-8 JSON document with the following top-lev
 
 ```json
 {
-  "qec_version": "0.1",
+  "qec_version": "0.2",                  // required: format version
+  "required_features":        [ ... ],   // optional: must-understand features the file uses
   "code":                     { ... },   // required: algebraic definition
   "register_template":        { ... },   // required: qubit/clbit roles and sizes
   "operations":               { ... },   // required: circuit implementations
@@ -36,10 +37,15 @@ An inline-container document is a UTF-8 JSON document with the following top-lev
 [`register_template`](#2-register_template-declarative-register-layout),
 [`operations`](#3-operations-circuit-implementations), and
 [`error_correction_cycle`](#6-error_correction_cycle-ec-cycle-composition) are required.
+[`required_features`](#format-features),
 [`decoder_config`](#7-decoder_config-syndrome-decoder-declaration),
 [`qubit_layout`](#5-qubit_layout-spatial-geometry-and-coordinates), and
 [`properties`](#4-properties-metadata-and-provenance) are optional. A file
-omitting any or all of the optional sections is fully valid.
+omitting any or all of the last three is fully valid.
+
+**Required features:** `required_features` is an array of unique strings: the names of the
+must-understand format features ([§9](#format-features)) the file uses. A file that uses none
+may leave the field out.
 
 **Versioning:** `qec_version` uses `"major.minor"` format. See
 [§9](#9-versioning-and-compatibility) for the version a file declares, the versioning model and
@@ -202,6 +208,7 @@ forms above are the canonical ones; both spellings denote the same document.
 Everything else is the floor: a `$ref` standing there resolves like any other, but no
 canonical member form is defined for it. The floor is:
 - scalar fields (`n`, `k`, `d`, `num_vertices`, `dimension`, `tiling_type`, ...);
+- the top-level `required_features` list;
 - human-scale metadata: any `description`, the metadata fields of `properties`, and the
   fields of a bibliography entry;
 - structure inside a unit: one row of a matrix, one entry of `qubit_placement`, and a
@@ -332,7 +339,7 @@ in a separate optional field, not in `logical_operators`.
 
 **Code family coverage:**
 
-| Code family | v0.1 support |
+| Code family | Support |
 |---|---|
 | Surface codes (rotated, planar, toric) | `"css"` with appropriate H matrices |
 | Color codes (triangular, hexagonal) | `"css"` with 3-colourable stabilizers |
@@ -428,7 +435,7 @@ An optional `purpose` field provides a semantic annotation for the register:
 {"size": 3, "purpose": "syndrome"}
 ```
 
-The following values are defined for v0.1:
+The following values are defined:
 
 | `purpose` | Applies to | Meaning |
 |---|---|---|
@@ -2638,6 +2645,11 @@ indirect measurement.
 ---
 
 ## Revision history
+
+### Format version 0.2
+
+Adds the optional top-level field `required_features`, which names the must-understand format
+features a file uses.
 
 ### Format version 0.1
 

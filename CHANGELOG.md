@@ -13,6 +13,9 @@ under Added, Changed, Fixed and Removed, and name the format versions they read 
 
 ### Added
 
+- Format version 0.2, which adds the optional top-level field `required_features`. The package
+  reads format versions 0.1 and 0.2. Validation reports an error when `required_features` is
+  not an array of unique strings, whatever version the document declares.
 - `minimum_version` returns the lowest format version that covers every format feature a
   document uses, and `required_features` returns the names of the used features that a reader
   must understand. Both take the document as a dictionary, so tools that write QECX files
@@ -25,6 +28,8 @@ under Added, Changed, Fixed and Removed, and name the format versions they read 
   0.1. Features that a reader must understand are listed in the top-level field
   `required_features`, which is left out when there are none. This applies to
   `QECXDocument.save`, `dumps` and `to_dict`, and to `dump_qecx`.
+- `CURRENT_QECX_VERSION` is now `"0.2"`. Tools that write it into `qec_version` should write the
+  result of `minimum_version` instead, so that documents using no 0.2 feature still declare 0.1.
 
 ## [0.1.1] - 2026-12-10
 

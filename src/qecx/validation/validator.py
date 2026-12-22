@@ -63,9 +63,9 @@ except ImportError:
 _HAS_QASM3 = importlib.util.find_spec("qiskit_qasm3_import") is not None
 
 
-# Current QECX exchange format version: the version the bundled schema describes.
+# Current QECX exchange format version: every document is validated against the bundled schema of this version.
 # The validator accepts a range around it (_check_version).
-CURRENT_QECX_VERSION: str = "0.1"
+CURRENT_QECX_VERSION: str = "0.2"
 
 
 # Data classes
