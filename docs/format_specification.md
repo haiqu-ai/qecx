@@ -2320,17 +2320,19 @@ file must pass a v0.1 validator with no errors. If this test fails, the change i
 
 ### Format features
 
-A **format feature** is an addition that a minor version makes to the format and that a file
-may or may not use, such as an optional field. The `required_features` field, which lists
-format features, is not itself one. Each format feature has three properties:
+A **format feature** is a change that a minor version makes to the format and that a file may
+or may not use, such as an optional field it adds or a requirement it lifts. The
+`required_features` field, which lists format features, is not itself one. Each format feature
+has four properties:
 
 - **Name:** the identifier of the feature, unique among all format features.
 - **Introducing version:** the format version that added the feature.
 - **Must-understand:** whether a consumer has to understand the feature to read a file that
   uses it. A feature for which this holds is a **must-understand feature**.
+- **Used when:** the condition under which a file uses the feature.
 
-The specification of a new minor version registers each format feature it adds, with these
-three properties.
+A new minor version registers each format feature it adds in this section, with these
+properties. No format feature is registered yet.
 
 ### `qec_version` semantics
 
