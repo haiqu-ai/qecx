@@ -55,6 +55,7 @@ from .conftest import (
     ancilla_register_entry,
     build_document,
     feature_version,
+    listing_required_features,
     load_schema,
     make_state_preparation_variant,
     readouts_variant,
@@ -70,8 +71,9 @@ _MANIFEST_MEMBER = "manifest.json"
 # The variant name the dangling-default mutations write into a group's default.
 _DANGLING_DEFAULT = "no_such_variant"
 
-# A feature name no feature table holds.
+# Feature names no feature table holds, neither a part of the other.
 _UNKNOWN_FEATURE = "unknown_feature"
+_SECOND_UNKNOWN_FEATURE = "feature_of_a_later_version"
 
 # The steane fixture in both envelopes: the same document written fully inline
 # and as an archive placing every circuit in its own member.
@@ -593,11 +595,14 @@ def test_unknown_required_feature_fails_a_validating_load(
 @pytest.mark.parametrize("load", _TYPED_LOADERS)
 def test_unknown_required_feature_fails_a_load_without_validation(
         steane_qecx_dict: dict, tmp_path: Path, load: Callable[[dict, Path, bool], QECXDocument]) -> None:
-    """A typed load with validate=False of a document requiring an unknown feature raises QECXLoadError."""
+    """A typed load with validate=False of a document requiring unknown features raises QECXLoadError naming each of them."""
     data = copy.deepcopy(steane_qecx_dict)
-    data["required_features"] = [_UNKNOWN_FEATURE]
-    with pytest.raises(QECXLoadError):
+    data["required_features"] = [_UNKNOWN_FEATURE, _SECOND_UNKNOWN_FEATURE]
+    with pytest.raises(QECXLoadError) as loaded:
         load(data, tmp_path, False)
+    # The reader needs the names to know which features it lacks; the wording is not locked.
+    assert _UNKNOWN_FEATURE in str(loaded.value)
+    assert _SECOND_UNKNOWN_FEATURE in str(loaded.value)
 
 
 # Documents listing one known sample feature: (document fixture, listed feature). The color code uses
@@ -626,6 +631,72 @@ def test_known_required_feature_loads_without_validation(
     data["qec_version"] = feature_version(feature)
     data["required_features"] = [feature.name]
     assert load(data, tmp_path, False) == QECXDocument.from_dict(source, validate=False)
+
+
+def test_unknown_required_feature_fails_a_validating_load_of_an_archive(tmp_path: Path) -> None:
+    """A validating QECXDocument.load of an archive requiring an unknown feature raises QECXValidationFailedError."""
+    source = listing_required_features(_ARCHIVE_SOURCE, tmp_path, [_UNKNOWN_FEATURE])
+    with pytest.raises(QECXValidationFailedError) as validated:
+        QECXDocument.load(source)
+    assert ("REQUIRED_FEATURES_KNOWN", "required_features[0]", "error") in [
+        (finding.rule_id, finding.path, finding.severity) for finding in validated.value.findings]
+
+
+def test_unknown_required_feature_fails_a_load_of_an_archive_without_validation(tmp_path: Path) -> None:
+    """QECXDocument.load with validate=False of an archive requiring an unknown feature raises QECXLoadError."""
+    source = listing_required_features(_ARCHIVE_SOURCE, tmp_path, [_UNKNOWN_FEATURE])
+    with pytest.raises(QECXLoadError):
+        QECXDocument.load(source, validate=False)
+
+
+# Present required_features values that are not lists of strings. The token "must_understand", bare or
+# in a list, stands for the name of the sample must-understand feature, which the color code uses, so a
+# parse that wraps a string into a list or reads a falsy value as an empty list would load the document.
+_MISTYPED_REQUIRED_FEATURES = [
+    pytest.param("must_understand", id="string"),
+    pytest.param({}, id="object"),
+    pytest.param(None, id="null"),
+    pytest.param(["must_understand", 5], id="non_string_entry"),
+]
+
+
+def _listing_mistyped(source: dict, sample: SampleFormatFeatures, required: object) -> dict:
+    """A copy of ``source`` declaring the sample features' version and listing ``required`` as its ``required_features``."""
+    name = sample.must_understand.name
+    data = copy.deepcopy(source)
+    data["qec_version"] = feature_version(sample.must_understand)
+    if isinstance(required, list):
+        required = [name if entry == "must_understand" else entry for entry in required]
+    elif required == "must_understand":
+        required = name
+    data["required_features"] = required
+    return data
+
+
+@pytest.mark.parametrize("required", _MISTYPED_REQUIRED_FEATURES)
+@pytest.mark.parametrize("load", _TYPED_LOADERS)
+def test_mistyped_required_features_fails_a_load_without_validation(
+        sample_format_features: SampleFormatFeatures, color_code_qecx_dict: dict, tmp_path: Path,
+        load: Callable[[dict, Path, bool], QECXDocument], required: object) -> None:
+    """A typed load with validate=False raises QECXLoadError for a ``required_features`` that is not a list of strings."""
+    data = _listing_mistyped(color_code_qecx_dict, sample_format_features, required)
+    with pytest.raises(QECXLoadError):
+        load(data, tmp_path, False)
+
+
+@pytest.mark.parametrize("required", _MISTYPED_REQUIRED_FEATURES)
+@pytest.mark.parametrize("load", _TYPED_LOADERS)
+def test_mistyped_required_features_fails_a_validating_load(
+        sample_format_features: SampleFormatFeatures, color_code_qecx_dict: dict, tmp_path: Path,
+        load: Callable[[dict, Path, bool], QECXDocument], required: object) -> None:
+    """A validating typed load reports a JSON_SCHEMA error at a ``required_features`` that is not a list of strings."""
+    data = _listing_mistyped(color_code_qecx_dict, sample_format_features, required)
+    with pytest.raises(QECXValidationFailedError) as validated:
+        load(data, tmp_path, True)
+    assert any(
+        finding.rule_id == "JSON_SCHEMA" and finding.severity == "error"
+        and (finding.path == "required_features" or finding.path.startswith("required_features."))
+        for finding in validated.value.findings)
 
 
 def test_from_dict_warns_for_warning_severity_finding(steane_qecx_dict: dict) -> None:

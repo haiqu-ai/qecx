@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 import json
+import zipfile
 from collections.abc import Iterator, Mapping
 from importlib.resources import files as _resource_files
 from pathlib import Path
@@ -392,6 +393,36 @@ def sample_format_features(monkeypatch: pytest.MonkeyPatch) -> SampleFormatFeatu
     )
     monkeypatch.setattr(features, "FORMAT_FEATURES", tuple(sample))
     return sample
+
+
+def listing_required_features(source: Path, directory: Path, required: object) -> Path:
+    """A copy of a document file in ``directory``, in the same envelope, listing ``required`` as its ``required_features``.
+
+    Args:
+        source (Path): The document file, inline JSON or an archive.
+        directory (Path): The directory the copy is written to, under the
+            name of ``source``.
+        required (object): The value of the copy's top-level
+            ``required_features`` field.
+
+    Returns:
+        Path: The written copy.
+    """
+    target = directory / source.name
+    if not zipfile.is_zipfile(source):
+        content = json.loads(source.read_text(encoding="utf-8"))
+        content["required_features"] = required
+        target.write_text(json.dumps(content), encoding="utf-8")
+        return target
+    with zipfile.ZipFile(source) as original, zipfile.ZipFile(target, "w") as written:
+        for name in original.namelist():
+            member = original.read(name)
+            if name == "manifest.json":
+                content = json.loads(member)
+                content["required_features"] = required
+                member = (json.dumps(content, indent=2) + "\n").encode("utf-8")
+            written.writestr(name, member)
+    return target
 
 
 def mutate_and_validate(
