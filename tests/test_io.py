@@ -16,7 +16,6 @@ from numpy.typing import NDArray
 from qiskit import QuantumCircuit
 
 from qecx import (
-    CURRENT_QECX_VERSION,
     QECXDocument,
     QECXLoadError,
     QECXValidationFailedError,
@@ -52,8 +51,10 @@ from .conftest import (
     TRIVIAL_DIR,
     VALID_DIR,
     VALID_FIXTURE_FILES,
+    SampleFormatFeatures,
     ancilla_register_entry,
     build_document,
+    feature_version,
     load_schema,
     make_state_preparation_variant,
     readouts_variant,
@@ -68,6 +69,9 @@ _MANIFEST_MEMBER = "manifest.json"
 
 # The variant name the dangling-default mutations write into a group's default.
 _DANGLING_DEFAULT = "no_such_variant"
+
+# A feature name no feature table holds.
+_UNKNOWN_FEATURE = "unknown_feature"
 
 # The steane fixture in both envelopes: the same document written fully inline
 # and as an archive placing every circuit in its own member.
@@ -549,6 +553,81 @@ def test_a_group_omitting_its_default_fails_every_load(steane_qecx_dict: dict) -
     assert "error_correction_cycle declares no default variant" in str(loaded.value)
 
 
+def _load_from_file(data: dict, directory: Path, validate: bool) -> QECXDocument:
+    """Load ``data`` through QECXDocument.load from an inline JSON file in ``directory``."""
+    source = directory / "document.qecx"
+    source.write_text(json.dumps(data), encoding="utf-8")
+    return QECXDocument.load(source, validate=validate)
+
+
+def _load_from_text(data: dict, directory: Path, validate: bool) -> QECXDocument:
+    """Load ``data`` through QECXDocument.loads from its inline JSON text."""
+    return QECXDocument.loads(json.dumps(data), validate=validate)
+
+
+def _load_from_dict(data: dict, directory: Path, validate: bool) -> QECXDocument:
+    """Load ``data`` through QECXDocument.from_dict."""
+    return QECXDocument.from_dict(data, validate=validate)
+
+
+# The typed entry points of the loading family.
+_TYPED_LOADERS = [
+    pytest.param(_load_from_file, id="load"),
+    pytest.param(_load_from_text, id="loads"),
+    pytest.param(_load_from_dict, id="from_dict"),
+]
+
+
+@pytest.mark.parametrize("load", _TYPED_LOADERS)
+def test_unknown_required_feature_fails_a_validating_load(
+        steane_qecx_dict: dict, tmp_path: Path, load: Callable[[dict, Path, bool], QECXDocument]) -> None:
+    """A validating typed load of a document requiring an unknown feature raises QECXValidationFailedError naming the entry."""
+    data = copy.deepcopy(steane_qecx_dict)
+    data["required_features"] = [_UNKNOWN_FEATURE]
+    with pytest.raises(QECXValidationFailedError) as validated:
+        load(data, tmp_path, True)
+    assert ("REQUIRED_FEATURES_KNOWN", "required_features[0]", "error") in [
+        (finding.rule_id, finding.path, finding.severity) for finding in validated.value.findings]
+
+
+@pytest.mark.parametrize("load", _TYPED_LOADERS)
+def test_unknown_required_feature_fails_a_load_without_validation(
+        steane_qecx_dict: dict, tmp_path: Path, load: Callable[[dict, Path, bool], QECXDocument]) -> None:
+    """A typed load with validate=False of a document requiring an unknown feature raises QECXLoadError."""
+    data = copy.deepcopy(steane_qecx_dict)
+    data["required_features"] = [_UNKNOWN_FEATURE]
+    with pytest.raises(QECXLoadError):
+        load(data, tmp_path, False)
+
+
+# Documents listing one known sample feature: (document fixture, listed feature). The color code uses
+# the must-understand feature, so its complete list names it; the other two lists name known features
+# but are not the document's complete list.
+_KNOWN_REQUIRED_FEATURE_CASES = [
+    pytest.param("color_code_qecx_dict", "must_understand", id="complete"),
+    pytest.param("color_code_qecx_dict", "optional", id="used_optional_feature"),
+    pytest.param("steane_qecx_dict", "must_understand", id="unused_feature"),
+]
+
+
+@pytest.mark.parametrize(("base", "listed"), _KNOWN_REQUIRED_FEATURE_CASES)
+@pytest.mark.parametrize("load", _TYPED_LOADERS)
+def test_known_required_feature_loads_without_validation(
+        sample_format_features: SampleFormatFeatures, request: pytest.FixtureRequest, tmp_path: Path,
+        load: Callable[[dict, Path, bool], QECXDocument], base: str, listed: str) -> None:
+    """A typed load with validate=False reads a document whose ``required_features`` names only known features.
+
+    The list need not be the document's complete list: the load equals that
+    of the same document without the list.
+    """
+    source = request.getfixturevalue(base)
+    feature = sample_format_features._asdict()[listed]
+    data = copy.deepcopy(source)
+    data["qec_version"] = feature_version(feature)
+    data["required_features"] = [feature.name]
+    assert load(data, tmp_path, False) == QECXDocument.from_dict(source, validate=False)
+
+
 def test_from_dict_warns_for_warning_severity_finding(steane_qecx_dict: dict) -> None:
     """A warning-severity finding is emitted as a Python warning while the load succeeds."""
     data = copy.deepcopy(steane_qecx_dict)
@@ -832,12 +911,14 @@ def test_save_gate_incompleteness_raises_with_missing_findings(tmp_path) -> None
 # ---------------------------------------------------------------------------
 
 
-def test_save_stamps_current_format_version(tmp_path, steane_qecx_dict: dict) -> None:
-    """The written document carries the format version from CURRENT_QECX_VERSION."""
+def test_save_stamps_the_minimum_format_version(tmp_path, steane_qecx_dict: dict) -> None:
+    """A document using no format feature is saved as format 0.1, without required_features."""
     doc = QECXDocument.from_dict(steane_qecx_dict)
     target = tmp_path / "stamped.qecx"
     doc.save(target, layout="inline")
-    assert json.loads(target.read_text(encoding="utf-8"))["qec_version"] == CURRENT_QECX_VERSION
+    written = json.loads(target.read_text(encoding="utf-8"))
+    assert written["qec_version"] == "0.1"
+    assert "required_features" not in written
 
 
 def test_save_stamps_creator_when_unset(tmp_path, steane_qecx_dict: dict) -> None:
@@ -848,6 +929,55 @@ def test_save_stamps_creator_when_unset(tmp_path, steane_qecx_dict: dict) -> Non
     target = tmp_path / "stamped.qecx"
     doc.save(target, layout="inline")
     assert json.loads(target.read_text(encoding="utf-8"))["properties"]["creator"] == qecx_creator()
+
+
+def _written_by_save(doc: QECXDocument, directory: Path) -> dict:
+    """The top-level dict QECXDocument.save writes as inline JSON."""
+    target = directory / "written.qecx"
+    doc.save(target, layout="inline")
+    return json.loads(target.read_text(encoding="utf-8"))
+
+
+def _written_by_dump_qecx(doc: QECXDocument, directory: Path) -> dict:
+    """The top-level dict dump_qecx writes as inline JSON."""
+    target = directory / "written.qecx"
+    dump_qecx(doc, target, layout="inline")
+    return json.loads(target.read_text(encoding="utf-8"))
+
+
+def _written_by_dumps(doc: QECXDocument, directory: Path) -> dict:
+    """The top-level dict of the inline JSON text QECXDocument.dumps returns."""
+    return json.loads(doc.dumps())
+
+
+# The writers of a complete document.
+_WRITERS = [
+    pytest.param(_written_by_save, id="save"),
+    pytest.param(_written_by_dump_qecx, id="dump_qecx"),
+    pytest.param(_written_by_dumps, id="dumps"),
+]
+
+
+@pytest.mark.parametrize("write", _WRITERS)
+def test_writers_stamp_the_version_and_required_features_of_the_used_features(
+        sample_format_features: SampleFormatFeatures, color_code_qecx_dict: dict, tmp_path: Path,
+        write: Callable[[QECXDocument, Path], dict]) -> None:
+    """A written document using a must-understand feature declares that feature's version first and lists it as required."""
+    # The source declares the version it was written with, which the test-only features outdate.
+    written = write(QECXDocument.from_dict(color_code_qecx_dict, validate=False), tmp_path)
+    assert next(iter(written)) == "qec_version"
+    assert written["qec_version"] == feature_version(sample_format_features.must_understand)
+    assert written["required_features"] == [sample_format_features.must_understand.name]
+
+
+@pytest.mark.parametrize("write", _WRITERS)
+def test_writers_omit_required_features_without_a_used_must_understand_feature(
+        sample_format_features: SampleFormatFeatures, subsystem_css_qecx_dict: dict, tmp_path: Path,
+        write: Callable[[QECXDocument, Path], dict]) -> None:
+    """A written document using only a feature readers need not understand declares its version, without ``required_features``."""
+    written = write(QECXDocument.from_dict(subsystem_css_qecx_dict, validate=False), tmp_path)
+    assert written["qec_version"] == feature_version(sample_format_features.optional)
+    assert "required_features" not in written
 
 
 def test_creator_stamp_names_the_distribution_and_its_version() -> None:
@@ -1027,9 +1157,33 @@ def test_resaving_a_sparse_fixture_keeps_its_matrices_sparse(tmp_path) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_to_dict_carries_the_current_format_version(steane_qecx_dict: dict) -> None:
-    """to_dict carries the format version the package writes."""
-    assert QECXDocument.from_dict(steane_qecx_dict).to_dict()["qec_version"] == CURRENT_QECX_VERSION
+def test_to_dict_carries_the_minimum_format_version(steane_qecx_dict: dict) -> None:
+    """to_dict of a document using no format feature carries format version 0.1."""
+    assert QECXDocument.from_dict(steane_qecx_dict).to_dict()["qec_version"] == "0.1"
+
+
+def test_to_dict_stamps_the_version_and_required_features_of_the_used_features(
+        sample_format_features: SampleFormatFeatures, color_code_qecx_dict: dict) -> None:
+    """to_dict of a document using a must-understand feature carries that feature's version first and lists it as required."""
+    # The source declares the version it was written with, which the test-only features outdate.
+    content = QECXDocument.from_dict(color_code_qecx_dict, validate=False).to_dict()
+    assert next(iter(content)) == "qec_version"
+    assert content["qec_version"] == feature_version(sample_format_features.must_understand)
+    assert content["required_features"] == [sample_format_features.must_understand.name]
+
+
+def test_to_dict_omits_required_features_without_a_used_must_understand_feature(
+        sample_format_features: SampleFormatFeatures, subsystem_css_qecx_dict: dict) -> None:
+    """to_dict of a document using only a feature readers need not understand carries its version and no ``required_features``."""
+    content = QECXDocument.from_dict(subsystem_css_qecx_dict, validate=False).to_dict()
+    assert content["qec_version"] == feature_version(sample_format_features.optional)
+    assert "required_features" not in content
+
+
+def test_to_dict_omits_required_features_for_a_document_using_no_feature(
+        sample_format_features: SampleFormatFeatures, steane_qecx_dict: dict) -> None:
+    """to_dict of a document that uses no format feature has no ``required_features``."""
+    assert "required_features" not in QECXDocument.from_dict(steane_qecx_dict).to_dict()
 
 
 def test_to_dict_round_trips_through_from_dict(steane_qecx_dict: dict) -> None:

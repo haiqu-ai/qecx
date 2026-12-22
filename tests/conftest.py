@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import copy
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from importlib.resources import files as _resource_files
 from pathlib import Path
 from typing import Any, Callable, NamedTuple
@@ -37,6 +37,8 @@ from qecx.model import (
     SyndromeMeasurementVariant,
     SyndromeSource,
 )
+from qecx.validation import features
+from qecx.validation.features import FormatFeature, iter_variant_dicts
 
 # Sibling tests import CURRENT_QECX_VERSION from here as well.
 from qecx import CURRENT_QECX_VERSION
@@ -303,6 +305,93 @@ def _close(schema: Any, bases: frozenset[str], *, is_base: bool) -> Any:
     if any(isinstance(member, dict) and member.get("$ref") in bases for member in schema.get("allOf", ())):
         closed["unevaluatedProperties"] = False
     return closed
+
+
+# ---------------------------------------------------------------------------
+# Test-only format features.
+#
+# Tests of the code that reads the feature table install two features of
+# their own through ``sample_format_features``, independent of the bundled table.
+# ---------------------------------------------------------------------------
+
+
+def _declares_transversal_readouts(document: Mapping[str, Any]) -> bool:
+    """Whether an operation variant of a serialised document carries a ``transversal_readout_cregs`` list.
+
+    Args:
+        document (Mapping[str, Any]): A serialised document, given as its JSON object.
+
+    Returns:
+        bool: ``True`` when some operation variant holds the field as a list.
+    """
+    return any(isinstance(variant.get("transversal_readout_cregs"), list) for variant in iter_variant_dicts(document))
+
+
+def _has_qubit_layout(document: Mapping[str, Any]) -> bool:
+    """Whether a serialised document carries a ``qubit_layout`` object.
+
+    Args:
+        document (Mapping[str, Any]): A serialised document, given as its JSON object.
+
+    Returns:
+        bool: ``True`` when the top-level ``qubit_layout`` is an object.
+    """
+    return isinstance(document.get("qubit_layout"), dict)
+
+
+class SampleFormatFeatures(NamedTuple):
+    """The two test-only format features ``sample_format_features`` installs, in table order.
+
+    Attributes:
+        must_understand: A must-understand feature, used by a document whose
+            operation variants declare transversal readouts.
+        optional: A feature that readers need not understand, used by a
+            document with a qubit layout.
+    """
+    must_understand: FormatFeature
+    optional: FormatFeature
+
+
+def feature_version(feature: FormatFeature) -> str:
+    """The format version that introduced a feature, as the ``"major.minor"`` string a document declares.
+
+    Args:
+        feature (FormatFeature): The feature.
+
+    Returns:
+        str: The version string, such as ``"0.2"``.
+    """
+    major, minor = feature.since
+    return f"{major}.{minor}"
+
+
+@pytest.fixture
+def sample_format_features(monkeypatch: pytest.MonkeyPatch) -> SampleFormatFeatures:
+    """Install two test-only features, both introduced in format version 0.2, as the feature table.
+
+    The must-understand feature is a ``transversal_readout_cregs`` list on
+    an operation variant, tested through ``iter_variant_dicts``; the other
+    is a top-level ``qubit_layout``. The typed model keeps both and
+    ``to_dict`` writes them, so a document read and written again uses the
+    same features. ``valid/color_488_d5.qecx`` uses both,
+    ``trivial/subsystem_css.qecx`` only the qubit layout, and
+    ``valid/steane_7_1_3.qecx`` neither. The table is restored after the test.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): Replaces the module's feature table for one test.
+
+    Returns:
+        SampleFormatFeatures: The installed features.
+    """
+    sample = SampleFormatFeatures(
+        must_understand=FormatFeature(
+            name="transversal_readouts", since=(0, 2), must_understand=True,
+            used_in=_declares_transversal_readouts),
+        optional=FormatFeature(
+            name="qubit_layout", since=(0, 2), must_understand=False, used_in=_has_qubit_layout),
+    )
+    monkeypatch.setattr(features, "FORMAT_FEATURES", tuple(sample))
+    return sample
 
 
 def mutate_and_validate(

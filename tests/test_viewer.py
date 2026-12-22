@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import io
+import json
 import re
 from collections.abc import Callable
 from dataclasses import replace
@@ -478,6 +479,43 @@ def test_show_matrix_missing_field(capsys: pytest.CaptureFixture[str]) -> None:
     out = capsys.readouterr().out
 
     assert "not found" in out
+
+
+# Unknown required features
+
+# A feature name no feature table holds.
+_UNKNOWN_FEATURE = "unknown_feature"
+
+
+def _requiring_unknown_feature(steane_qecx_dict: dict, directory: Path) -> QECXFile:
+    """The steane fixture requiring a feature no reader knows, read by ``load_qecx`` without validation."""
+    data = copy.deepcopy(steane_qecx_dict)
+    data["required_features"] = [_UNKNOWN_FEATURE]
+    source = directory / "document.qecx"
+    source.write_text(json.dumps(data), encoding="utf-8")
+    return load_qecx(source, validate=False)
+
+
+@pytest.mark.parametrize("has_rich", [True, False], ids=["rich", "plain"])
+def test_summary_names_unknown_required_features(
+        steane_qecx_dict: dict, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, has_rich: bool) -> None:
+    """The raw loader reads a document requiring an unknown feature without validation, and its terminal summary names it."""
+    monkeypatch.setattr(viewer_module, "_HAS_RICH", has_rich)
+    buf = io.StringIO()
+
+    _requiring_unknown_feature(steane_qecx_dict, tmp_path).view().summary(file=buf)
+    output = buf.getvalue()
+
+    assert output
+    assert _UNKNOWN_FEATURE in output
+
+
+def test_html_names_unknown_required_features(steane_qecx_dict: dict, tmp_path: Path) -> None:
+    """The raw loader reads a document requiring an unknown feature without validation, and its HTML view names it."""
+    output = _requiring_unknown_feature(steane_qecx_dict, tmp_path).view(circuit_mode="none")._repr_html_()
+
+    assert output
+    assert _UNKNOWN_FEATURE in output
 
 
 # Circuit extraction
