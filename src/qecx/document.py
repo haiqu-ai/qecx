@@ -1566,6 +1566,13 @@ class QECXDocument:
         where it sat, so a later :meth:`save` reproduces the layout.
         The container form is detected from content.
 
+        A document whose top-level ``required_features`` is present but
+        not a list of strings, or names a format feature this package
+        does not know, fails to load whatever ``validate`` says; the
+        exception class depends on ``validate``, as listed below.
+        :func:`load_qecx` with ``validate=False`` reads such a document
+        into a dict-level :class:`QECXFile`, for display.
+
         Args:
             source (str | Path | BinaryIO | BufferedIOBase): Path to the file, or a
                 readable binary stream such as an open file or an
@@ -1577,13 +1584,17 @@ class QECXDocument:
                 findings. If ``False``, skip that document-level check,
                 loading a document that breaks cross-object or semantic
                 rules so it can be inspected and repaired. Per-object
-                construction and reference resolution always apply, so a
-                document that is not structurally constructible, or that
-                carries an unresolvable reference, still fails to load;
+                construction, reference resolution and the check of
+                ``required_features`` always apply, so a document that
+                is not structurally constructible, that carries an
+                unresolvable reference, or whose ``required_features``
+                is present but not a list of strings or names a format
+                feature this package does not know, still fails to load;
                 inspect those through the dict-level ``validate_qecx``
-                path. Repairing one is a dict-level edit: correct the
-                reference :func:`validate_qecx` names, then re-enter
-                through :meth:`from_dict`.
+                path. An unresolvable reference is repaired by a
+                dict-level edit: correct the reference
+                :func:`validate_qecx` names, then re-enter through
+                :meth:`from_dict`.
 
         Returns:
             QECXDocument: The loaded document.
@@ -1595,10 +1606,17 @@ class QECXDocument:
                 reference cannot be resolved, or the resolved document
                 cannot be reconstructed into typed objects (a field of
                 the wrong type or an invalid value, or a reference that
-                does not resolve).
+                does not resolve). Also if ``validate`` is ``False`` and
+                ``required_features`` is present but not a list of
+                strings or names a format feature this package does not
+                know; the message names each unknown feature.
             QECXValidationFailedError: If ``validate`` is ``True`` and
                 validation produced one or more error-severity
-                findings.
+                findings. A ``required_features`` entry naming a format
+                feature this package does not know is a
+                ``REQUIRED_FEATURES_KNOWN`` finding, and a
+                ``required_features`` that is not a list of strings is
+                a schema finding.
         """
         content, findings, container, externalized, label = _read_and_resolve_source(source)
         if content is None:
@@ -1615,14 +1633,16 @@ class QECXDocument:
         """Load a QECX document from inline JSON text.
 
         The text form of :meth:`load`: ``text`` is the inline-container
-        JSON of a complete document. Validation and graph
-        reconstruction behave exactly as in :meth:`load`.
+        JSON of a complete document. Validation, graph reconstruction
+        and the check of ``required_features`` behave exactly as in
+        :meth:`load`.
 
         Args:
             text (str): Inline JSON text of a complete document.
             validate (bool): As in :meth:`load`. ``False`` skips the
                 document-level rule engine for repair, but per-object
-                construction and reference resolution still apply.
+                construction, reference resolution and the check of
+                ``required_features`` still apply.
 
         Returns:
             QECXDocument: The loaded document.
@@ -1630,10 +1650,13 @@ class QECXDocument:
         Raises:
             QECXLoadError: If ``text`` is not parseable JSON, or the
                 resolved document cannot be reconstructed into typed
-                objects.
+                objects. Also if ``validate`` is ``False`` and
+                ``required_features`` is present but not a list of
+                strings or names a format feature this package does not
+                know; the message names each unknown feature.
             QECXValidationFailedError: If ``validate`` is ``True`` and
                 validation produced one or more error-severity
-                findings.
+                findings, as in :meth:`load`.
         """
         content, findings = _inline_content(text)
         if content is None:
@@ -1651,14 +1674,16 @@ class QECXDocument:
 
         The in-memory entry of the loader family: ``data`` is a fully
         resolved document dict, shaped as :meth:`to_dict` returns it.
-        Validation and graph reconstruction behave exactly as in
-        :meth:`load`; ``data`` is never mutated.
+        Validation, graph reconstruction and the check of
+        ``required_features`` behave exactly as in :meth:`load`;
+        ``data`` is never mutated.
 
         Args:
             data (dict[str, Any]): Fully resolved document dict.
             validate (bool): As in :meth:`load`. ``False`` skips the
                 document-level rule engine for repair, but per-object
-                construction and reference resolution still apply.
+                construction, reference resolution and the check of
+                ``required_features`` still apply.
 
         Returns:
             QECXDocument: The reconstructed document.
@@ -1666,10 +1691,14 @@ class QECXDocument:
         Raises:
             QECXLoadError: If ``data`` cannot be reconstructed into
                 typed objects (a field of the wrong type or an invalid
-                value, or a reference that does not resolve).
+                value, or a reference that does not resolve). Also if
+                ``validate`` is ``False`` and ``required_features`` is
+                present but not a list of strings or names a format
+                feature this package does not know; the message names
+                each unknown feature.
             QECXValidationFailedError: If ``validate`` is ``True`` and
                 validation produced one or more error-severity
-                findings.
+                findings, as in :meth:`load`.
         """
         return cls._from_data(
             QECXData(
@@ -3257,9 +3286,15 @@ class QECXDocument:
         """Return the document as a fully resolved document dict.
 
         The dict is JSON-shaped and independent: mutating it never
-        affects the document. It carries the format version
-        ``CURRENT_QECX_VERSION``, whatever version a loaded source
-        declared. For a document whose :meth:`validate` run finds no
+        affects the document. Its first key, ``qec_version``, is the
+        lowest format version that covers every format feature the
+        content uses, as :func:`~qecx.minimum_version` returns it,
+        whatever version a loaded source declared. Its top-level
+        ``required_features`` lists the must-understand format features
+        the content uses, as :func:`~qecx.required_features` returns
+        them, whatever list a loaded source carried, and is present
+        only when the content uses at least one.
+        For a document whose :meth:`validate` run finds no
         error, :meth:`from_dict` reconstructs the dict into an equal
         document. Parametric references serialize raw, and the creator
         stamp applied at save time is absent.
@@ -3290,9 +3325,14 @@ class QECXDocument:
         stamping as :meth:`save`: completeness plus the full rule
         engine run first, error findings raise, each warning finding
         is emitted as a Python warning, and the creator stamp is
-        applied. Every payload is written inline, whatever its
-        disposition; :func:`dump_qecx` with ``layout="inline"`` is the
-        corresponding module-level writer.
+        applied. The text carries the ``qec_version`` and
+        ``required_features`` of :meth:`to_dict`: the lowest format
+        version that covers every format feature the content uses,
+        whatever version a loaded source declared, and the
+        must-understand format features the content uses, listed only
+        when the content uses at least one. Every payload is written
+        inline, whatever its disposition; :func:`dump_qecx` with
+        ``layout="inline"`` is the corresponding module-level writer.
 
         Returns:
             str: Inline JSON text of the complete document.
@@ -3384,13 +3424,18 @@ class QECXDocument:
         Every save validates: completeness plus the full rule engine
         run first, error findings raise, and each warning finding is
         emitted as a Python warning. The written document carries the
-        format version from ``CURRENT_QECX_VERSION`` and, when the
-        properties section sets no creator, a creator stamped from
-        ``qecx_creator()``; ``uuid`` and ``created_date`` are never
-        generated automatically, so saving identical content twice
-        yields identical documents. A variant created by :meth:`load`
-        re-saves its circuit fragment byte for byte. :func:`dump_qecx`
-        is the corresponding module-level writer.
+        ``qec_version`` and ``required_features`` of :meth:`to_dict`:
+        the lowest format version that covers every format feature the
+        content uses, whatever version a loaded source declared, and
+        the must-understand format features the content uses, listed
+        only when the content uses at least one. When the properties
+        section sets no creator, the written document carries a
+        creator stamped from ``qecx_creator()``; ``uuid`` and
+        ``created_date`` are never generated automatically, so saving
+        identical content twice yields identical documents. A variant
+        created by :meth:`load` re-saves its circuit fragment byte for
+        byte. :func:`dump_qecx` is the corresponding module-level
+        writer.
 
         Args:
             target (str | Path | BinaryIO | BufferedIOBase): Destination path, or a

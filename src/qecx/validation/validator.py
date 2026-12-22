@@ -1110,8 +1110,9 @@ class QECXSemanticValidator:
 
         An unknown name is reported only as unknown. A ``required_features``
         that is not a list yields no finding of either rule; an entry that is
-        not a string yields none and is left out of the comparison; the schema
-        check reports both.
+        not a string yields none and is left out of the comparison; a name
+        listed twice counts once in the comparison. The schema check reports
+        all three.
 
         Args:
             data (dict): The parsed document.

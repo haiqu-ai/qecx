@@ -83,7 +83,8 @@ def minimum_version(document: Mapping[str, Any]) -> str:
     """Return the lowest format version that covers every format feature a serialised document uses.
 
     The lowest version is that of the most recently introduced feature the document uses, and
-    ``"0.1"`` when it uses none.
+    ``"0.1"`` when it uses none. The answer follows from this package's feature table, whatever
+    ``qec_version`` and ``required_features`` the document declares.
 
     Args:
         document (Mapping[str, Any]): A serialised document, given as its JSON object.
@@ -97,6 +98,9 @@ def minimum_version(document: Mapping[str, Any]) -> str:
 @beartype
 def required_features(document: Mapping[str, Any]) -> tuple[str, ...]:
     """Return the names of the must-understand format features a serialised document uses.
+
+    The answer follows from this package's feature table, whatever ``qec_version`` and
+    ``required_features`` the document declares.
 
     Args:
         document (Mapping[str, Any]): A serialised document, given as its JSON object.

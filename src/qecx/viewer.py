@@ -903,7 +903,9 @@ class QECXViewer:
         """Print a structured overview of the document to a text stream.
 
         Uses ``rich`` for formatting if the library is importable, otherwise
-        falls back to plain text.
+        falls back to plain text. When the document's top-level
+        ``required_features`` names format features this package does not
+        know, the overview includes a notice naming them.
 
         Args:
             file (Any): Writable text stream to print to. ``None`` (default)
@@ -2283,6 +2285,10 @@ class QECXViewer:
     def _repr_html_(self, circuit_scale: float = 0.8,
                     circuit_fold: int = -1) -> str:
         """Rich HTML rendering for Jupyter notebooks.
+
+        When the document's top-level ``required_features`` names format
+        features this package does not know, the rendering includes a notice
+        naming them.
 
         Args:
             circuit_scale: Initial scale for Qiskit circuit images (default 0.8).
