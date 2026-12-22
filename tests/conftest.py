@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import copy
 import json
+from collections.abc import Iterator
 from importlib.resources import files as _resource_files
 from pathlib import Path
-from typing import Callable, NamedTuple
+from typing import Any, Callable, NamedTuple
 
 import numpy as np
 import pytest
@@ -187,12 +188,121 @@ def bacon_shor_subsystem_stabilizer_qecx_dict() -> dict:
         return json.load(f)
 
 
-def load_schema() -> dict:
-    """Load the bundled schema for the current format version."""
+def load_schema(version: str = CURRENT_QECX_VERSION) -> dict:
+    """Load the bundled schema of a format version.
+
+    Args:
+        version (str): The ``"<major>.<minor>"`` format version; the current
+            one by default.
+
+    Returns:
+        dict: The parsed JSON Schema.
+    """
     schema_path = _resource_files("qecx").joinpath(
-        f"validation/schema/qecx_v{CURRENT_QECX_VERSION}.schema.json"
+        f"validation/schema/qecx_v{version}.schema.json"
     )
     return json.loads(schema_path.read_text(encoding="utf-8"))
+
+
+# ---------------------------------------------------------------------------
+# Closed copies of the bundled schemas.
+#
+# The bundled schemas are open: their objects carry
+# ``additionalProperties: true`` so a reader accepts fields a later format
+# version adds. A closed copy rejects every key its version does not define,
+# so a document validated against it shows whether it uses a field newer
+# than the version it declares.
+# ---------------------------------------------------------------------------
+
+# Keywords whose value maps names to subschemas.
+_SCHEMA_MAP_KEYWORDS = frozenset({"$defs", "properties", "patternProperties", "dependentSchemas"})
+# Keywords whose value is a list of subschemas.
+_SCHEMA_LIST_KEYWORDS = frozenset({"allOf", "anyOf", "oneOf", "prefixItems"})
+# Keywords whose value is a single subschema.
+_SCHEMA_KEYWORDS = frozenset({
+    "additionalProperties", "contains", "else", "if", "items", "not", "propertyNames", "then",
+    "unevaluatedItems", "unevaluatedProperties"})
+
+
+def closed_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """A copy of a bundled schema that rejects every object key the schema does not define.
+
+    An object a schema extends through ``allOf`` (a base, such as the fields
+    every operation variant shares) stays open itself, so the keys the
+    extending schema declares beside it still count; each schema extending it
+    is closed instead, and a use of the base on its own is wrapped in a
+    closed ``allOf``. Every other object marked ``additionalProperties: true``
+    is closed. Every other object is kept as it is: one that leaves
+    ``additionalProperties`` unset, such as a free-form parameter map, or that
+    already bounds it. The input is not modified.
+
+    Args:
+        schema (dict[str, Any]): A parsed JSON Schema (Draft 2020-12) whose
+            ``allOf`` bases are referenced as ``#/$defs/<name>``.
+
+    Returns:
+        dict[str, Any]: The closed copy.
+    """
+    bases = frozenset(
+        member["$ref"] for node in _subschemas(schema) for member in node.get("allOf", ())
+        if isinstance(member, dict) and isinstance(member.get("$ref"), str))
+    return _close(schema, bases, is_base=False)
+
+
+def _subschemas(schema: Any) -> Iterator[dict[str, Any]]:
+    """Every object subschema of ``schema``, ``schema`` included."""
+    if not isinstance(schema, dict):
+        return
+    yield schema
+    for key, value in schema.items():
+        if key in _SCHEMA_MAP_KEYWORDS:
+            for subschema in value.values():
+                yield from _subschemas(subschema)
+        elif key in _SCHEMA_LIST_KEYWORDS:
+            for subschema in value:
+                yield from _subschemas(subschema)
+        elif key in _SCHEMA_KEYWORDS:
+            yield from _subschemas(value)
+
+
+def _close_use(schema: Any, bases: frozenset[str]) -> Any:
+    """Close a subschema that applies on its own, wrapping a whole use of a base."""
+    if isinstance(schema, dict) and schema.get("$ref") in bases:
+        return {"allOf": [copy.deepcopy(schema)], "unevaluatedProperties": False}
+    return _close(schema, bases, is_base=False)
+
+
+def _close(schema: Any, bases: frozenset[str], *, is_base: bool) -> Any:
+    """Closed copy of ``schema``; ``is_base`` marks a base, which only loses ``additionalProperties: true``."""
+    if not isinstance(schema, dict):
+        return schema
+    closed: dict[str, Any] = {}
+    for key, value in schema.items():
+        if key == "$defs":
+            closed[key] = {
+                name: _close(subschema, bases, is_base=f"#/$defs/{name}" in bases)
+                for name, subschema in value.items()}
+        elif key in _SCHEMA_MAP_KEYWORDS:
+            closed[key] = {name: _close_use(subschema, bases) for name, subschema in value.items()}
+        elif key == "allOf":
+            # A base referenced here is composed, not used whole: the reference stays.
+            closed[key] = [_close(subschema, bases, is_base=False) for subschema in value]
+        elif key in _SCHEMA_LIST_KEYWORDS:
+            closed[key] = [_close_use(subschema, bases) for subschema in value]
+        elif key in _SCHEMA_KEYWORDS:
+            closed[key] = _close_use(value, bases)
+        else:
+            # Any other keyword holds data or annotations, not subschemas.
+            closed[key] = copy.deepcopy(value)
+    if closed.get("additionalProperties") is True:
+        # A kept ``additionalProperties: true`` would mark every key evaluated,
+        # so a base drops it too; only the closing keyword is withheld.
+        del closed["additionalProperties"]
+        if not is_base:
+            closed["unevaluatedProperties"] = False
+    if any(isinstance(member, dict) and member.get("$ref") in bases for member in schema.get("allOf", ())):
+        closed["unevaluatedProperties"] = False
+    return closed
 
 
 def mutate_and_validate(
