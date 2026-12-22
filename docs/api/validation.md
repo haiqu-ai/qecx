@@ -16,4 +16,6 @@ of raising them.
    ValidationError
    DecoderConfigValidator
    CURRENT_QECX_VERSION
+   minimum_version
+   required_features
 ```

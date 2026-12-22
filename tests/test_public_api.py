@@ -72,6 +72,8 @@ EXPECTED_ALL: tuple[str, ...] = (
     "ValidationError",
     "DecoderConfigValidator",
     "CURRENT_QECX_VERSION",
+    "minimum_version",
+    "required_features",
     "QECXViewer",
     "ViewerConfig",
     "DEFAULT_VIEWER_CONFIG",
