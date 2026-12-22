@@ -1077,6 +1077,52 @@ class QECXSemanticValidator:
             )
         return errors
 
+    def _check_version_features(self, data: dict) -> list[ValidationError]:
+        """Validate that the declared ``qec_version`` covers every format feature the document uses.
+
+        A feature of ``features.FORMAT_FEATURES`` is used when its test holds
+        on ``data``, and it needs at least the version that introduced it.
+        When the declared version is older than a used feature needs, one
+        error at ``qec_version`` names each such feature with the version it
+        needs. A ``qec_version`` that is not a ``"major.minor"`` string yields
+        none; the schema and version checks report it.
+
+        Args:
+            data (dict): The parsed document.
+
+        Returns:
+            list[ValidationError]: At most one ``VERSION_FEATURES`` finding.
+        """
+        raise NotImplementedError(rules.VERSION_FEATURES)
+
+    def _check_required_features(self, data: dict) -> list[ValidationError]:
+        """Validate the top-level ``required_features`` list against the format features.
+
+        Two rules, both errors:
+          - REQUIRED_FEATURES_KNOWN: every listed name is the name of a feature
+            of ``features.FORMAT_FEATURES``; one finding per entry that names
+            an unknown feature, at that entry.
+          - REQUIRED_FEATURES_COMPLETE: the listed names are exactly the
+            must-understand features the document uses, where an absent list
+            names none; one finding at ``required_features`` names the used
+            must-understand features the list omits and the known features it
+            lists that are not must-understand features the document uses.
+
+        An unknown name is reported only as unknown. A ``required_features``
+        that is not a list yields no finding of either rule; an entry that is
+        not a string yields none and is left out of the comparison; the schema
+        check reports both.
+
+        Args:
+            data (dict): The parsed document.
+
+        Returns:
+            list[ValidationError]: The ``REQUIRED_FEATURES_KNOWN`` findings,
+            in list order, followed by at most one
+            ``REQUIRED_FEATURES_COMPLETE`` finding.
+        """
+        raise NotImplementedError(f"{rules.REQUIRED_FEATURES_KNOWN}, {rules.REQUIRED_FEATURES_COMPLETE}")
+
     # $ref checks (REF_IN_INLINE)
 
     def _check_no_refs(self, data: dict) -> list[ValidationError]:

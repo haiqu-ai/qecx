@@ -2031,6 +2031,10 @@ tolerated for forward compatibility (`Ignored`).
 |---|---|---|---|
 | `FMT_DOC_VERSION_MAJOR_SUPPORTED` | A file's major schema version must be one the consumer supports. | Major version unsupported by the consumer | Error |
 | `FMT_DOC_VERSION_MINOR_SUPPORTED` | A file's minor schema version must not exceed the consumer's supported minor version for its major. | File minor > the consumer's supported minor | Warning |
+| `FMT_DOC_VERSION_COVERS_FEATURES` | A file's `qec_version` must be at least the version that introduced each format feature the file uses. | `qec_version` older than the version a feature used in the file needs | Error |
+| `FMT_DOC_REQUIRED_FEATURES_LIST` | When present, `required_features` must be an array of unique strings. | `required_features` not an array, holding a non-string, or holding a name twice | Error |
+| `FMT_DOC_REQUIRED_FEATURES_KNOWN` | Every name in `required_features` must be a format feature the consumer knows. | A `required_features` entry names a feature unknown to the consumer | Error |
+| `FMT_DOC_REQUIRED_FEATURES_COMPLETE` | `required_features` must name exactly the must-understand features the file uses; an absent `required_features` names none. | A must-understand feature used in the file is not listed, or a listed feature is not a must-understand feature the file uses | Error |
 | `FMT_DOC_REQUIRED_TOP_LEVEL_KEYS` | A document must declare all required top-level keys: `qec_version`, `code`, `register_template`, `operations`, and `error_correction_cycle`. | Any of `qec_version`, `code`, `register_template`, `operations`, `error_correction_cycle` missing | Error |
 | `FMT_DOC_UNKNOWN_TOP_LEVEL_KEYS_IGNORED` | An unrecognized top-level key is permitted and ignored, preserving forward compatibility. | None; a key not in the defined set is tolerated | Ignored (forward compat) |
 
