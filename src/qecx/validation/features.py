@@ -3,12 +3,12 @@ features.py
 
 The format feature table: each feature of the exchange format with the format version that introduced it.
 
-A format feature is a part of the format that a document may or may not use, such as an optional
-field. Each entry of the table names a feature, gives the format version that introduced it, says
-whether a reader has to understand the feature to read a document that uses it, and carries a test
-that tells whether a serialised document uses it. From the table follow the lowest format version a
-document can declare and the must-understand features it lists by name in its top-level
-``required_features`` field.
+A format feature is a change that a minor version makes to the format and that a document may or may
+not use, such as an optional field it adds or a requirement it lifts. Each entry of the table names
+a feature, gives the format version that introduced it, says whether a reader has to understand the
+feature to read a document that uses it, and carries a test that tells whether a serialised document
+uses it. From the table follow the lowest format version a document can declare and the
+must-understand features it lists by name in its top-level ``required_features`` field.
 
 Contents
 --------
