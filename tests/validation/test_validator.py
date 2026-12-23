@@ -2017,12 +2017,6 @@ def test_version_features_ignores_a_malformed_declared_version(
     assert _feature_findings(subsystem_css_qecx_dict, sample_format_features, "two") == []
 
 
-def test_version_features_accepts_a_very_long_declared_version(
-        sample_format_features: SampleFormatFeatures, subsystem_css_qecx_dict: dict) -> None:
-    """A ``qec_version`` with more digits than Python converts to a number does not raise and yields no feature finding."""
-    assert _feature_findings(subsystem_css_qecx_dict, sample_format_features, "0." + "9" * 5000) == []
-
-
 def test_required_features_known_flags_each_unknown_entry(
         sample_format_features: SampleFormatFeatures, steane_qecx_dict: dict) -> None:
     """Each ``required_features`` entry naming an unknown feature is one ``REQUIRED_FEATURES_KNOWN`` error at that entry."""

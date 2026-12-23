@@ -1098,8 +1098,7 @@ class QECXSemanticValidator:
             list[ValidationError]: At most one ``VERSION_FEATURES`` finding.
         """
         version = data.get("qec_version")
-        # The schema's pattern, with a length limit because int() refuses very long numbers.
-        match = re.match(r"([0-9]{1,9})\.([0-9]{1,9})$", version) if isinstance(version, str) else None
+        match = re.match(r"([0-9]+)\.([0-9]+)$", version) if isinstance(version, str) else None
         if match is None:
             return []
         declared = (int(match[1]), int(match[2]))
