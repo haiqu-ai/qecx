@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import copy
 import json
+from dataclasses import replace
 from importlib.resources import files as _resource_files
 from pathlib import Path
+from typing import Any
 
 import pytest
 from jsonschema import Draft202012Validator
@@ -22,10 +24,21 @@ from qecx import (
     validate_qecx,
     validate_qecx_file,
 )
+from qecx.validation import features
 from qecx.validation import validator as validator_module
 from qecx.validation.validator import _ALL_REGISTER_PURPOSES
 
-from ..conftest import BROKEN_DIR, fixture_id, mutate_and_validate, readouts_variant, triples
+from ..conftest import (
+    BROKEN_DIR,
+    STEANE_ARCHIVE,
+    SampleFormatFeatures,
+    feature_version,
+    fixture_id,
+    listing_required_features,
+    mutate_and_validate,
+    readouts_variant,
+    triples,
+)
 
 
 def test_embedded_schema_is_valid_draft_2020_12() -> None:
@@ -1914,6 +1927,250 @@ def test_version_minor(steane_qecx_dict: dict) -> None:
     findings = mutate_and_validate(steane_qecx_dict, mutate)
 
     assert triples(findings) == [("VERSION_MINOR", "qec_version", "warning")]
+
+
+def test_a_document_declaring_the_current_version_validates_without_findings(steane_qecx_dict: dict) -> None:
+    """A valid document that declares the newest format version the package supports yields no finding."""
+    def mutate(d: dict) -> None:
+        d["qec_version"] = CURRENT_QECX_VERSION
+
+    assert mutate_and_validate(steane_qecx_dict, mutate) == []
+
+
+# Format features and required features
+#
+# The cases install the test-only features of ``sample_format_features``:
+# valid/color_488_d5.qecx uses both, trivial/subsystem_css.qecx only the
+# feature readers need not understand, valid/steane_7_1_3.qecx neither. Only
+# the findings of the three feature rules are compared, since the version
+# rules also report a declared version newer than the package's own.
+
+_FEATURE_RULES = frozenset({"VERSION_FEATURES", "REQUIRED_FEATURES_KNOWN", "REQUIRED_FEATURES_COMPLETE"})
+
+# A feature name no feature table holds.
+_UNKNOWN_FEATURE = "unknown_feature"
+
+# Marks a top-level field the mutation removes.
+_ABSENT = object()
+
+
+def _validate_listing(
+        base_dict: dict, sample: SampleFormatFeatures, qec_version: str,
+        required: Any = _ABSENT) -> list[ValidationError]:
+    """The findings for ``base_dict`` declaring ``qec_version`` and listing ``required``.
+
+    In a ``required`` list the tokens ``"must_understand"`` and
+    ``"optional"`` stand for the names of the sample features; ``_ABSENT``
+    removes the field.
+    """
+    tokens = {"must_understand": sample.must_understand.name, "optional": sample.optional.name}
+
+    def mutate(d: dict) -> None:
+        d["qec_version"] = qec_version
+        if required is _ABSENT:
+            d.pop("required_features", None)
+        elif isinstance(required, list):
+            d["required_features"] = [tokens.get(entry, entry) if isinstance(entry, str) else entry
+                                      for entry in required]
+        else:
+            d["required_features"] = required
+
+    return mutate_and_validate(base_dict, mutate)
+
+
+def _feature_findings(
+        base_dict: dict, sample: SampleFormatFeatures, qec_version: str,
+        required: Any = _ABSENT) -> list[tuple[str, str, str]]:
+    """The feature-rule findings of ``_validate_listing`` as ``(rule_id, path, severity)`` triples."""
+    return [t for t in triples(_validate_listing(base_dict, sample, qec_version, required)) if t[0] in _FEATURE_RULES]
+
+
+@pytest.mark.parametrize(
+    ("base", "required"),
+    [("subsystem_css_qecx_dict", _ABSENT), ("color_code_qecx_dict", ["must_understand"])],
+    ids=["one_feature", "two_features"])
+def test_version_features_flags_a_declared_version_older_than_a_used_feature(
+        sample_format_features: SampleFormatFeatures, request: pytest.FixtureRequest, base: str,
+        required: Any) -> None:
+    """A declared version older than the features a document uses needs is one ``VERSION_FEATURES`` error at ``qec_version``."""
+    findings = _feature_findings(request.getfixturevalue(base), sample_format_features, "0.1", required)
+
+    assert findings == [("VERSION_FEATURES", "qec_version", "error")]
+
+
+@pytest.mark.parametrize("qec_version", ["0.2", "0.10"])
+def test_version_features_accepts_a_declared_version_covering_the_used_features(
+        sample_format_features: SampleFormatFeatures, subsystem_css_qecx_dict: dict, qec_version: str) -> None:
+    """A declared version at or after the version a used feature needs, minor numbers compared as numbers, is no finding."""
+    assert _feature_findings(subsystem_css_qecx_dict, sample_format_features, qec_version) == []
+
+
+def test_version_features_ignores_features_the_document_does_not_use(
+        sample_format_features: SampleFormatFeatures, steane_qecx_dict: dict) -> None:
+    """A document using no format feature may declare a version older than the features in the table."""
+    assert _feature_findings(steane_qecx_dict, sample_format_features, "0.1") == []
+
+
+def test_version_features_ignores_a_malformed_declared_version(
+        sample_format_features: SampleFormatFeatures, subsystem_css_qecx_dict: dict) -> None:
+    """A ``qec_version`` that is not a ``"major.minor"`` string yields no ``VERSION_FEATURES`` finding."""
+    assert _feature_findings(subsystem_css_qecx_dict, sample_format_features, "two") == []
+
+
+def test_required_features_known_flags_each_unknown_entry(
+        sample_format_features: SampleFormatFeatures, steane_qecx_dict: dict) -> None:
+    """Each ``required_features`` entry naming an unknown feature is one ``REQUIRED_FEATURES_KNOWN`` error at that entry."""
+    findings = _feature_findings(
+        steane_qecx_dict, sample_format_features, "0.2", [_UNKNOWN_FEATURE, "another_unknown_feature"])
+
+    assert findings == [
+        ("REQUIRED_FEATURES_KNOWN", "required_features[0]", "error"),
+        ("REQUIRED_FEATURES_KNOWN", "required_features[1]", "error"),
+    ]
+
+
+def test_required_features_reports_an_unknown_name_only_as_unknown(
+        sample_format_features: SampleFormatFeatures, color_code_qecx_dict: dict) -> None:
+    """An unknown name beside the complete list of used must-understand features is a ``REQUIRED_FEATURES_KNOWN`` error only."""
+    findings = _feature_findings(
+        color_code_qecx_dict, sample_format_features, "0.2", ["must_understand", _UNKNOWN_FEATURE])
+
+    assert findings == [("REQUIRED_FEATURES_KNOWN", "required_features[1]", "error")]
+
+
+@pytest.mark.parametrize("required", [_ABSENT, []], ids=["absent", "empty"])
+def test_required_features_complete_flags_a_missing_feature(
+        sample_format_features: SampleFormatFeatures, color_code_qecx_dict: dict, required: Any) -> None:
+    """A ``required_features`` omitting a used must-understand feature is a ``REQUIRED_FEATURES_COMPLETE`` error.
+
+    An absent list counts as an empty one; the color code uses the
+    must-understand feature.
+    """
+    findings = _feature_findings(color_code_qecx_dict, sample_format_features, "0.2", required)
+
+    assert findings == [("REQUIRED_FEATURES_COMPLETE", "required_features", "error")]
+
+
+@pytest.mark.parametrize(
+    ("base", "required"),
+    [("steane_qecx_dict", ["must_understand"]),
+     ("subsystem_css_qecx_dict", ["optional"]),
+     ("color_code_qecx_dict", ["must_understand", "optional"])],
+    ids=["unused_feature", "used_optional_feature", "beside_the_used_feature"])
+def test_required_features_complete_flags_an_extra_feature(
+        sample_format_features: SampleFormatFeatures, request: pytest.FixtureRequest, base: str,
+        required: list[str]) -> None:
+    """A listed known feature other than a must-understand feature the document uses is a ``REQUIRED_FEATURES_COMPLETE`` error."""
+    findings = _feature_findings(request.getfixturevalue(base), sample_format_features, "0.2", required)
+
+    assert findings == [("REQUIRED_FEATURES_COMPLETE", "required_features", "error")]
+
+
+@pytest.mark.parametrize(
+    ("base", "required"),
+    [("color_code_qecx_dict", ["must_understand"]),
+     ("subsystem_css_qecx_dict", _ABSENT),
+     ("steane_qecx_dict", _ABSENT),
+     ("steane_qecx_dict", [])],
+    ids=["must_understand_feature", "optional_feature", "no_feature", "no_feature_empty_list"])
+def test_required_features_accepts_the_used_must_understand_features(
+        sample_format_features: SampleFormatFeatures, request: pytest.FixtureRequest, base: str,
+        required: Any) -> None:
+    """A ``required_features`` naming exactly the used must-understand features is no finding.
+
+    With no such feature, an absent and an empty list both qualify.
+    """
+    assert _feature_findings(request.getfixturevalue(base), sample_format_features, "0.2", required) == []
+
+
+# The color code uses the must-understand feature, so a non-list read as an empty list would report it
+# missing, and a repeated name counted twice would not match the one used feature.
+@pytest.mark.parametrize(
+    ("base", "required"),
+    [("color_code_qecx_dict", _UNKNOWN_FEATURE),
+     ("color_code_qecx_dict", {}),
+     ("color_code_qecx_dict", ["must_understand", 5]),
+     ("steane_qecx_dict", [5]),
+     ("color_code_qecx_dict", ["must_understand", "must_understand"])],
+    ids=["string", "object", "non_string_beside_used_feature", "non_string_only", "repeated_name"])
+def test_required_features_shape_reports_a_schema_error_and_no_feature_finding(
+        sample_format_features: SampleFormatFeatures, request: pytest.FixtureRequest, base: str,
+        required: Any) -> None:
+    """A ``required_features`` not an array of distinct strings is a ``JSON_SCHEMA`` error in it and no feature-rule finding."""
+    found = triples(_validate_listing(request.getfixturevalue(base), sample_format_features, "0.2", required))
+    schema = [t for t in found if t[0] == "JSON_SCHEMA"]
+
+    assert schema
+    assert all(severity == "error" for _, _, severity in schema)
+    assert all(path == "required_features" or path.startswith("required_features.") for _, path, _ in schema)
+    assert [t for t in found if t[0] in _FEATURE_RULES] == []
+
+
+def test_validate_qecx_file_reports_an_unknown_required_feature(tmp_path: Path) -> None:
+    """An unknown ``required_features`` entry of an archive is one ``REQUIRED_FEATURES_KNOWN`` error of ``validate_qecx_file``."""
+    findings = validate_qecx_file(listing_required_features(STEANE_ARCHIVE, tmp_path, [_UNKNOWN_FEATURE]))
+
+    assert triples(findings) == [("REQUIRED_FEATURES_KNOWN", "required_features[0]", "error")]
+
+
+# A reader of a document newer than it needs the names of the features it
+# lacks, and the versions that introduced them, so the findings name them: the
+# tests lock the names and versions as tokens, not the wording.
+
+
+@pytest.mark.parametrize(
+    ("optional_since", "must_understand_since", "qec_version"),
+    [((0, 2), (0, 2), "0.1"), ((0, 2), (0, 10), "0.2")],
+    ids=["both_uncovered", "one_covered"])
+def test_version_features_finding_names_each_uncovered_feature_with_its_version(
+        sample_format_features: SampleFormatFeatures, monkeypatch: pytest.MonkeyPatch, color_code_qecx_dict: dict,
+        optional_since: tuple[int, int], must_understand_since: tuple[int, int], qec_version: str) -> None:
+    """The ``VERSION_FEATURES`` finding names each uncovered used feature with its version, and no covered feature.
+
+    The color code uses both sample features, which the cases move to the
+    given versions.
+    """
+    table = (replace(sample_format_features.optional, since=optional_since),
+             replace(sample_format_features.must_understand, since=must_understand_since))
+    monkeypatch.setattr(features, "FORMAT_FEATURES", table)
+    declared = tuple(int(number) for number in qec_version.split("."))
+    uncovered = [feature for feature in table if feature.since > declared]
+    covered = [feature for feature in table if feature.since <= declared]
+
+    messages = [f.message for f in _validate_listing(
+        color_code_qecx_dict, sample_format_features, qec_version, ["must_understand"])
+        if f.rule_id == "VERSION_FEATURES"]
+
+    assert len(messages) == 1
+    assert all(feature.name in messages[0] and feature_version(feature) in messages[0] for feature in uncovered)
+    assert all(feature.name not in messages[0] for feature in covered)
+
+
+def test_required_features_known_finding_names_the_unknown_feature(
+        sample_format_features: SampleFormatFeatures, steane_qecx_dict: dict) -> None:
+    """The ``REQUIRED_FEATURES_KNOWN`` finding names the unknown feature."""
+    messages = [f.message for f in _validate_listing(
+        steane_qecx_dict, sample_format_features, "0.2", [_UNKNOWN_FEATURE])
+        if f.rule_id == "REQUIRED_FEATURES_KNOWN"]
+
+    assert len(messages) == 1
+    assert _UNKNOWN_FEATURE in messages[0]
+
+
+def test_required_features_complete_finding_names_the_omitted_and_extra_features(
+        sample_format_features: SampleFormatFeatures, color_code_qecx_dict: dict) -> None:
+    """The ``REQUIRED_FEATURES_COMPLETE`` finding names the used must-understand feature omitted and the extra feature listed.
+
+    The color code uses both features and lists only the one readers need
+    not understand.
+    """
+    messages = [f.message for f in _validate_listing(
+        color_code_qecx_dict, sample_format_features, feature_version(sample_format_features.optional), ["optional"])
+        if f.rule_id == "REQUIRED_FEATURES_COMPLETE"]
+
+    assert len(messages) == 1
+    assert sample_format_features.must_understand.name in messages[0]
+    assert sample_format_features.optional.name in messages[0]
 
 
 # Mutation: code-type field gating

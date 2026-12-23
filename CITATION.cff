@@ -26,7 +26,7 @@ keywords:
 license: Apache-2.0
 preferred-citation:
   type: standard
-  title: "Quantum Error Correction eXchange format (QECX) Specification, version 0.1"
+  title: "Quantum Error Correction eXchange format (QECX) Specification, version 0.2"
   url: "https://qecx.haiqu.ai/format_specification/"
   authors:
     - name: Haiqu Inc.

@@ -28,6 +28,7 @@ NOT_RULE_CITED = frozenset({
     "FMT_ARCHIVE_MANIFEST_FILES_PRESENT",
     # schema-enforced: the JSON Schema layer rejects these; no rules.py rule does.
     "FMT_DOC_REQUIRED_TOP_LEVEL_KEYS",
+    "FMT_DOC_REQUIRED_FEATURES_LIST",
     "FMT_CODE_REQUIRED_FIELDS_BY_TYPE",
     "FMT_CODE_NKD_VALID",
     "FMT_REG_PER_CODE_BLOCK_REQUIRED",

@@ -42,6 +42,7 @@ from typing import Any, Callable, Literal
 from beartype import beartype
 
 from .validation.decoder_validators import DecoderConfigValidator
+from .validation.features import _unknown_required_features
 from .qecx_file import QECXFile
 from .validation.validator import _resolve_ref
 
@@ -147,6 +148,25 @@ def _format_distance(d: Any) -> str:
     if isinstance(d, dict):
         return f"dX={d.get('X', '?')}, dZ={d.get('Z', '?')}"
     return str(d)
+
+
+def _unknown_features_notice(document: dict[str, Any]) -> str:
+    """Return the notice naming the required format features this package does not know.
+
+    Args:
+        document (dict[str, Any]): The document dict.
+
+    Returns:
+        str: The notice, or an empty string when the document requires no
+        unknown feature.
+    """
+    unknown = _unknown_required_features(document)
+    if not unknown:
+        return ""
+    return (
+        "Notice: this document requires format features this package does not know: "
+        f"{', '.join(map(repr, unknown))}. This view may be incomplete."
+    )
 
 
 def _format_operand(operand: dict) -> str:
@@ -903,7 +923,9 @@ class QECXViewer:
         """Print a structured overview of the document to a text stream.
 
         Uses ``rich`` for formatting if the library is importable, otherwise
-        falls back to plain text.
+        falls back to plain text. When the document's top-level
+        ``required_features`` names format features this package does not
+        know, the overview includes a notice naming them.
 
         Args:
             file (Any): Writable text stream to print to. ``None`` (default)
@@ -925,6 +947,9 @@ class QECXViewer:
         p(f"{self.qecx_file.name}  --  {code_type}"
           f"  n={self.qecx_file.n}  k={self.qecx_file.k}"
           f"  d={_format_distance(self.qecx_file.d)}{ver_str}", file=out)
+        notice = _unknown_features_notice(self.qecx_file._data)
+        if notice:
+            p(notice, file=out)
         p("-" * 60, file=out)
 
         # --- Code ---
@@ -1101,6 +1126,10 @@ class QECXViewer:
         if version:
             title.append(f"  QECX v{version}", style="dim")
         console.print(title)
+        notice = _unknown_features_notice(self.qecx_file._data)
+        if notice:
+            # A Text object: brackets in a feature name are not read as markup.
+            console.print(Text(notice, style="bold red"))
         console.rule(style="dim")
 
         # Build tree
@@ -2284,6 +2313,10 @@ class QECXViewer:
                     circuit_fold: int = -1) -> str:
         """Rich HTML rendering for Jupyter notebooks.
 
+        When the document's top-level ``required_features`` names format
+        features this package does not know, the rendering includes a notice
+        naming them.
+
         Args:
             circuit_scale: Initial scale for Qiskit circuit images (default 0.8).
             circuit_fold: Number of layers before folding in circuit rendering (-1 = no fold).
@@ -2300,6 +2333,7 @@ class QECXViewer:
 .qecx-browser summary:hover { color: #2196F3; }
 .qecx-browser .qecx-title { font-size: 16px; font-weight: bold; color: #1565C0; margin-bottom: 8px; }
 .qecx-browser .qecx-params { color: #388E3C; font-size: 14px; }
+.qecx-browser .qecx-notice { color: #D32F2F; font-weight: bold; margin-top: 4px; }
 .qecx-browser table.matrix { border-collapse: collapse; margin: 4px 0 8px 16px; }
 .qecx-browser table.matrix td { padding: 1px 5px; text-align: center; font-family: monospace;
     color: #333; border: 1px solid #e0e0e0; }
@@ -2352,6 +2386,9 @@ class QECXViewer:
             f'{_html_escape(_friendly_code_type(self.qecx_file.code_type))} &nbsp; '
             f'{_html_escape(self.qecx_file.params_str)}</div>'
         )
+        notice = _unknown_features_notice(self.qecx_file._data)
+        if notice:
+            parts.append(f'<div class="qecx-notice">{_html_escape(notice)}</div>')
         parts.append("<hr>")
 
         # Sections in order: Code, Registers, Qubit Layout, Operations, ECC,

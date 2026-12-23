@@ -21,7 +21,8 @@ An inline-container document is a UTF-8 JSON document with the following top-lev
 
 ```json
 {
-  "qec_version": "0.1",
+  "qec_version": "0.2",                  // required: format version
+  "required_features":        [ ... ],   // optional: must-understand features the file uses
   "code":                     { ... },   // required: algebraic definition
   "register_template":        { ... },   // required: qubit/clbit roles and sizes
   "operations":               { ... },   // required: circuit implementations
@@ -36,15 +37,19 @@ An inline-container document is a UTF-8 JSON document with the following top-lev
 [`register_template`](#2-register_template-declarative-register-layout),
 [`operations`](#3-operations-circuit-implementations), and
 [`error_correction_cycle`](#6-error_correction_cycle-ec-cycle-composition) are required.
+[`required_features`](#required_features-semantics),
 [`decoder_config`](#7-decoder_config-syndrome-decoder-declaration),
 [`qubit_layout`](#5-qubit_layout-spatial-geometry-and-coordinates), and
 [`properties`](#4-properties-metadata-and-provenance) are optional. A file
-omitting any or all of the optional sections is fully valid.
+omitting any or all of the last three is fully valid.
 
-**Versioning:** `qec_version` uses `"major.minor"` format. The value declares the minimum
-spec version needed to fully interpret all features in the file. See
-[§9](#9-versioning-and-compatibility) for the full versioning model and guidelines for spec
-editors.
+**Required features:** `required_features` is an array of unique strings: the names of the
+must-understand format features ([§9](#format-features)) the file uses. A file that uses none
+may leave the field out.
+
+**Versioning:** `qec_version` uses `"major.minor"` format. See
+[§9](#9-versioning-and-compatibility) for the version a file declares, the versioning model and
+guidelines for spec editors.
 
 ---
 
@@ -203,6 +208,7 @@ forms above are the canonical ones; both spellings denote the same document.
 Everything else is the floor: a `$ref` standing there resolves like any other, but no
 canonical member form is defined for it. The floor is:
 - scalar fields (`n`, `k`, `d`, `num_vertices`, `dimension`, `tiling_type`, ...);
+- the top-level `required_features` list;
 - human-scale metadata: any `description`, the metadata fields of `properties`, and the
   fields of a bibliography entry;
 - structure inside a unit: one row of a matrix, one entry of `qubit_placement`, and a
@@ -333,7 +339,7 @@ in a separate optional field, not in `logical_operators`.
 
 **Code family coverage:**
 
-| Code family | v0.1 support |
+| Code family | Support |
 |---|---|
 | Surface codes (rotated, planar, toric) | `"css"` with appropriate H matrices |
 | Color codes (triangular, hexagonal) | `"css"` with 3-colourable stabilizers |
@@ -429,7 +435,7 @@ An optional `purpose` field provides a semantic annotation for the register:
 {"size": 3, "purpose": "syndrome"}
 ```
 
-The following values are defined for v0.1:
+The following values are defined:
 
 | `purpose` | Applies to | Meaning |
 |---|---|---|
@@ -2010,7 +2016,7 @@ support and the metadata.
 `decoder_config` is an optional additive section. A file that omits it is fully
 valid, exactly as for `qubit_layout` and `properties`. Because the top-level document is an
 open object, an optional section adds no requirement to files that omit it; introducing one
-therefore does not raise the minimum spec version a file must declare.
+therefore does not raise the version that a file without it must declare.
 
 ---
 
@@ -2031,6 +2037,10 @@ tolerated for forward compatibility (`Ignored`).
 |---|---|---|---|
 | `FMT_DOC_VERSION_MAJOR_SUPPORTED` | A file's major schema version must be one the consumer supports. | Major version unsupported by the consumer | Error |
 | `FMT_DOC_VERSION_MINOR_SUPPORTED` | A file's minor schema version must not exceed the consumer's supported minor version for its major. | File minor > the consumer's supported minor | Warning |
+| `FMT_DOC_VERSION_COVERS_FEATURES` | A file's `qec_version` must be at least the version that introduced each format feature (§9 *Format features*) the file uses. | `qec_version` older than the version a feature used in the file needs | Error |
+| `FMT_DOC_REQUIRED_FEATURES_LIST` | When present, `required_features` must be an array of unique strings. | `required_features` not an array, holding a non-string, or holding a name twice | Error |
+| `FMT_DOC_REQUIRED_FEATURES_KNOWN` | Every name in `required_features` must be a format feature the consumer knows (§9 *`required_features` semantics*). | A `required_features` entry names a feature unknown to the consumer | Error |
+| `FMT_DOC_REQUIRED_FEATURES_COMPLETE` | `required_features` must name exactly the must-understand features (§9 *Format features*) the file uses; an absent `required_features` names none. | A must-understand feature used in the file is not listed, or a listed feature is not a must-understand feature the file uses | Error |
 | `FMT_DOC_REQUIRED_TOP_LEVEL_KEYS` | A document must declare all required top-level keys: `qec_version`, `code`, `register_template`, `operations`, and `error_correction_cycle`. | Any of `qec_version`, `code`, `register_template`, `operations`, `error_correction_cycle` missing | Error |
 | `FMT_DOC_UNKNOWN_TOP_LEVEL_KEYS_IGNORED` | An unrecognized top-level key is permitted and ignored, preserving forward compatibility. | None; a key not in the defined set is tolerated | Ignored (forward compat) |
 
@@ -2256,7 +2266,9 @@ accepted type) apply only per recognized slug.
 accept any valid file with version X.Z where Z ≤ Y. A v0.2 consumer reads v0.1 files without
 error; a v0.1 consumer reads v0.1 files.
 
-A consumer silently ignores any unknown top-level key within its supported major version.
+A consumer silently ignores any unknown top-level key within its supported major version, unless
+the file's `required_features` names a feature the consumer does not know; it then
+[refuses the file](#required_features-semantics).
 
 **Forward tolerance** is best-effort: a v0.1 consumer encountering a v0.2 file should report
 the version mismatch clearly (not crash silently), but is not required to load or validate
@@ -2306,12 +2318,41 @@ logic for existing fields. In particular:
 field values with v0.1-compatible values (or remove v0.2-only optional fields). The resulting
 file must pass a v0.1 validator with no errors. If this test fails, the change is major.
 
+### Format features
+
+A **format feature** is a change that a minor version makes to the format and that a file may
+or may not use, such as an optional field it adds or a requirement it lifts. The
+`required_features` field, which lists format features, is not itself one. Each format feature
+has four properties:
+
+- **Name:** the identifier of the feature, unique among all format features.
+- **Introducing version:** the format version that added the feature.
+- **Must-understand:** whether a consumer has to understand the feature to read a file that
+  uses it. A feature for which this holds is a **must-understand feature**.
+- **Used when:** the condition under which a file uses the feature.
+
+A new minor version registers each format feature it adds in this section, with these
+properties. No format feature is registered yet.
+
 ### `qec_version` semantics
 
-The value declares the minimum spec version needed to fully interpret all features in the
-file. A file that uses only v0.1 features should declare `"0.1"` even if the producing tool
-supports v0.2. This minimises spurious version warnings when the file is consumed by older
-consumers.
+A file must declare at least the introducing version of every
+[format feature](#format-features) it uses. A producer should declare the lowest version that
+meets this requirement, which is `"0.1"` for a file that uses no format feature, even if it
+supports newer versions. Older consumers then report a version mismatch only for files that use
+a feature newer than the version they support.
+
+### `required_features` semantics
+
+A consumer must refuse a file whose `required_features` names a feature it does not know, with
+an error that names the feature. Dropping such a feature silently would change what the file
+means. The refusal takes precedence over every rule by which a consumer ignores unknown keys or
+fields, and over best-effort validation of a newer file. A consumer that reads the file only to
+display it may show it, and should then say which of the listed features it does not understand.
+
+The list has an effect only on consumers that know the field, which are those supporting format
+version 0.2 or later. An older consumer ignores the list as an unknown key and can report only
+the version mismatch.
 
 ### Schema design guidelines
 
@@ -2620,6 +2661,11 @@ indirect measurement.
 ---
 
 ## Revision history
+
+### Format version 0.2
+
+Adds the optional top-level field `required_features`, which names the must-understand format
+features a file uses.
 
 ### Format version 0.1
 

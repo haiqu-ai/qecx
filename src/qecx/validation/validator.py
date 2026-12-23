@@ -26,7 +26,7 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterator, Literal
+from typing import Any, Callable, Literal
 
 import numpy as np
 from beartype import beartype
@@ -34,9 +34,10 @@ from numpy.typing import NDArray
 from qiskit import qasm3 as _qasm3
 from qiskit.circuit import QuantumCircuit
 
-from . import rules
+from . import features, rules
 from .boundary_barrier import find_boundary_barriers
 from .condition_profile import find_condition_profile_violations
+from .features import _iter_variants_with_paths
 from .helper_reset import find_unreset_qubits
 from .readout_bits import find_unmeasured_bits
 from ..io._load_pipeline import _read_and_resolve
@@ -62,9 +63,9 @@ except ImportError:
 _HAS_QASM3 = importlib.util.find_spec("qiskit_qasm3_import") is not None
 
 
-# Current QECX exchange format version: the version the bundled schema describes
-# and that producers stamp. The validator accepts a range around it (_check_version).
-CURRENT_QECX_VERSION: str = "0.1"
+# Current QECX exchange format version: every document is validated against the bundled schema of this version.
+# The validator accepts a range around it (_check_version).
+CURRENT_QECX_VERSION: str = "0.2"
 
 
 # Data classes
@@ -997,6 +998,8 @@ class QECXSemanticValidator:
 
         # Version checks
         errors.extend(self._check_version(data))
+        errors.extend(self._check_version_features(data))
+        errors.extend(self._check_required_features(data))
 
         # Archive / $ref checks
         if container == "inline":
@@ -1071,8 +1074,108 @@ class QECXSemanticValidator:
                 ValidationError(
                     "qec_version", rules.VERSION_MINOR,
                     f"File minor version {minor} is newer than loader minor "
-                    f"version {self._LOADER_MINOR}; unknown fields will be ignored.",
+                    f"version {self._LOADER_MINOR}; unknown fields are ignored unless "
+                    "'required_features' names a feature this package does not know.",
                     "warning",
+                )
+            )
+        return errors
+
+    def _check_version_features(self, data: dict) -> list[ValidationError]:
+        """Validate that the declared ``qec_version`` covers every format feature the document uses.
+
+        A feature of ``features.FORMAT_FEATURES`` is used when its test holds
+        on ``data``, and it needs at least the version that introduced it.
+        When the declared version is older than a used feature needs, one
+        error at ``qec_version`` names each such feature with the version it
+        needs. A ``qec_version`` that is not a ``"major.minor"`` string yields
+        none; the schema and version checks report it.
+
+        Args:
+            data (dict): The parsed document.
+
+        Returns:
+            list[ValidationError]: At most one ``VERSION_FEATURES`` finding.
+        """
+        version = data.get("qec_version")
+        match = re.match(r"([0-9]+)\.([0-9]+)$", version) if isinstance(version, str) else None
+        if match is None:
+            return []
+        declared = (int(match[1]), int(match[2]))
+        uncovered = [
+            f"'{feature.name}' needs {feature.since[0]}.{feature.since[1]}"
+            for feature in features.FORMAT_FEATURES
+            if feature.since > declared and feature.used_in(data)
+        ]
+        if not uncovered:
+            return []
+        return [
+            ValidationError(
+                "qec_version", rules.VERSION_FEATURES,
+                f"Declared version {version} does not cover every format feature "
+                f"the document uses: {', '.join(uncovered)}.",
+                "error",
+            )
+        ]
+
+    def _check_required_features(self, data: dict) -> list[ValidationError]:
+        """Validate the top-level ``required_features`` list against the format features.
+
+        Two rules, both errors:
+          - REQUIRED_FEATURES_KNOWN: every listed name is the name of a feature
+            of ``features.FORMAT_FEATURES``; one finding per entry that names
+            an unknown feature, at that entry.
+          - REQUIRED_FEATURES_COMPLETE: the listed names are exactly the
+            must-understand features the document uses, where an absent list
+            names none; one finding at ``required_features`` names the used
+            must-understand features the list omits and the known features it
+            lists that are not must-understand features the document uses.
+
+        An unknown name is reported only as unknown. A ``required_features``
+        that is not a list yields no finding of either rule; an entry that is
+        not a string yields none and is left out of the comparison; a name
+        listed twice counts once in the comparison. The schema check reports
+        all three.
+
+        Args:
+            data (dict): The parsed document.
+
+        Returns:
+            list[ValidationError]: The ``REQUIRED_FEATURES_KNOWN`` findings,
+            in list order, followed by at most one
+            ``REQUIRED_FEATURES_COMPLETE`` finding.
+        """
+        listed = data.get("required_features", [])
+        if not isinstance(listed, list):
+            return []
+        unknown = features._unknown_required_features(data)
+        errors = [
+            ValidationError(
+                f"required_features[{index}]", rules.REQUIRED_FEATURES_KNOWN,
+                f"The document requires the format feature {name!r}, which this package does not know.",
+                "error",
+            )
+            for index, name in enumerate(listed) if name in unknown
+        ]
+        used = features.required_features(data)
+        omitted = [name for name in used if name not in listed]
+        extra = [
+            feature.name for feature in features.FORMAT_FEATURES
+            if feature.name in listed and feature.name not in used
+        ]
+        problems = []
+        if omitted:
+            problems.append(f"omits must-understand features the document uses: {', '.join(map(repr, omitted))}")
+        if extra:
+            problems.append(
+                "lists features that are not must-understand features the document uses: "
+                f"{', '.join(map(repr, extra))}")
+        if problems:
+            errors.append(
+                ValidationError(
+                    "required_features", rules.REQUIRED_FEATURES_COMPLETE,
+                    f"required_features {'; it '.join(problems)}.",
+                    "error",
                 )
             )
         return errors
@@ -3958,12 +4061,12 @@ class QECXSemanticValidator:
                 )
             defined_keys.add(key)
 
-        for var_path, variant in self._iter_all_variants(data):
+        for var_path, variant in _iter_variants_with_paths(data):
             errors.extend(
                 self._check_variant_references(variant, var_path, defined_keys)
             )
 
-        # _iter_all_variants only yields operation-shaped variants (those
+        # _iter_variants_with_paths only yields operation-shaped variants (those
         # with qasm/qregs/cregs); ECC variants have a different shape and
         # are walked separately.
         ecc = data.get("error_correction_cycle")
@@ -4086,144 +4189,6 @@ class QECXSemanticValidator:
                     return entry.get("size")
 
         return None
-
-    # Traversal helpers (public for use by external tools)
-
-    # Operation types and their container shapes. Kept in one place so the
-    # traversal helpers and external callers agree on the layout.
-    _FLAT_DV_TYPES: tuple[str, ...] = ("syndrome_measurement",)
-    _KEYED_DV_TYPES: tuple[str, ...] = (
-        "state_preparation", "data_measurement", "reset",
-    )
-
-    def _iter_default_variants(
-        self, data: dict
-    ) -> Iterator[tuple[str, str | None, str, dict]]:
-        """Yield ``(operation_type, outer_key, variant_key, variant_dict)``
-        for every variant of a flat or keyed default/variants operation.
-
-        ``outer_key`` is ``None`` for flat containers (currently only
-        ``syndrome_measurement``) and the target state / basis string for
-        keyed containers.
-        """
-        operations = data.get("operations")
-        if not isinstance(operations, dict):
-            return
-        for comp_type in self._FLAT_DV_TYPES:
-            comp = operations.get(comp_type)
-            if not isinstance(comp, dict):
-                continue
-            variants = comp.get("variants")
-            if not isinstance(variants, dict):
-                continue
-            for var_key, variant in variants.items():
-                if isinstance(variant, dict):
-                    yield (comp_type, None, var_key, variant)
-        for comp_type in self._KEYED_DV_TYPES:
-            comp = operations.get(comp_type)
-            if not isinstance(comp, dict):
-                continue
-            for outer_key, inner in comp.items():
-                if not isinstance(inner, dict):
-                    continue
-                variants = inner.get("variants")
-                if not isinstance(variants, dict):
-                    continue
-                for var_key, variant in variants.items():
-                    if isinstance(variant, dict):
-                        yield (comp_type, outer_key, var_key, variant)
-
-    def _iter_logical_addressing_variants(
-        self, data: dict
-    ) -> Iterator[tuple[str, str, int, str, dict]]:
-        """Yield ``(operation_type, gate_name, group_index, variant_key, variant_dict)``
-        for all logical-addressing operations.
-        """
-        operations = data.get("operations")
-        if not isinstance(operations, dict):
-            return
-        for comp_type in ("logical_gates", "logical_measurement"):
-            comp = operations.get(comp_type)
-            if not isinstance(comp, dict):
-                continue
-            for gate_name, groups in comp.items():
-                if not isinstance(groups, list):
-                    continue
-                for group_idx, group in enumerate(groups):
-                    if not isinstance(group, dict):
-                        continue
-                    variants = group.get("variants")
-                    if not isinstance(variants, dict):
-                        continue
-                    for var_key, variant in variants.items():
-                        if isinstance(variant, dict):
-                            yield (comp_type, gate_name, group_idx, var_key, variant)
-
-    def _iter_all_variants(
-        self, data: dict
-    ) -> Iterator[tuple[str, dict]]:
-        """Yield ``(json_path, variant_dict)`` for every variant in the file.
-
-        For keyed containers the path includes the outer key, e.g.
-        ``operations.state_preparation.0.variants.non_ft``.
-        """
-        operations = data.get("operations")
-        if not isinstance(operations, dict):
-            return
-
-        # Flat default/variants operations
-        for comp_type in self._FLAT_DV_TYPES:
-            comp = operations.get(comp_type)
-            if not isinstance(comp, dict):
-                continue
-            variants = comp.get("variants")
-            if not isinstance(variants, dict):
-                continue
-            for var_key, variant in variants.items():
-                if isinstance(variant, dict):
-                    path = f"operations.{comp_type}.variants.{var_key}"
-                    yield (path, variant)
-
-        # Keyed default/variants operations
-        for comp_type in self._KEYED_DV_TYPES:
-            comp = operations.get(comp_type)
-            if not isinstance(comp, dict):
-                continue
-            for outer_key, inner in comp.items():
-                if not isinstance(inner, dict):
-                    continue
-                variants = inner.get("variants")
-                if not isinstance(variants, dict):
-                    continue
-                for var_key, variant in variants.items():
-                    if isinstance(variant, dict):
-                        path = (
-                            f"operations.{comp_type}.{outer_key}"
-                            f".variants.{var_key}"
-                        )
-                        yield (path, variant)
-
-        # Logical-addressing operations
-        for comp_type in ("logical_gates", "logical_measurement"):
-            comp = operations.get(comp_type)
-            if not isinstance(comp, dict):
-                continue
-            for gate_name, groups in comp.items():
-                if not isinstance(groups, list):
-                    continue
-                for group_idx, group in enumerate(groups):
-                    if not isinstance(group, dict):
-                        continue
-                    variants = group.get("variants")
-                    if not isinstance(variants, dict):
-                        continue
-                    for var_key, variant in variants.items():
-                        if isinstance(variant, dict):
-                            path = (
-                                f"operations.{comp_type}.{gate_name}"
-                                f"[{group_idx}].variants.{var_key}"
-                            )
-                            yield (path, variant)
 
 
 # Public API

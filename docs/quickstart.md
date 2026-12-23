@@ -105,7 +105,7 @@ print(QECXDocument.load("steane_edited.qecx").error_correction_cycles.default.na
 Both files take the `.qecx` extension; `force_archive` and the `layout` argument choose
 the form. Saving validates the document first and raises
 {py:class}`QECXValidationFailedError` instead of writing an invalid file. The saved file
-declares the format version the package writes.
+declares the lowest format version that covers the format features it uses.
 
 To look inside an archive or edit one by hand, see
 {ref}`ZIP archive container <zip-archive-container>`.

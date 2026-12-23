@@ -8,7 +8,7 @@ package too.
 
 ```bibtex
 @manual{qecx_specification,
-  title  = {{Quantum Error Correction eXchange format (QECX) Specification, version 0.1}},
+  title  = {{Quantum Error Correction eXchange format (QECX) Specification, version 0.2}},
   author = {{Haiqu Inc.}},
   year   = {2026},
   url    = {https://qecx.haiqu.ai/format_specification/},

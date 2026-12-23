@@ -76,6 +76,10 @@ Contents
 - ValidationError: Dataclass representing a single validation finding.
 - DecoderConfigValidator: ABC for decoder-specific ``decoder_config`` validation.
 - CURRENT_QECX_VERSION: The current QECX exchange format version string.
+- minimum_version: Return the lowest format version that covers every format feature
+  a serialised document uses.
+- required_features: Return the names of the must-understand format features a
+  serialised document uses.
 - QECXViewer: Display surface for a QECXFile; terminal summary, Jupyter HTML,
   Qiskit circuit rendering, layout drawing.
 - ViewerConfig: Render-tuning fields (mode, scales, thresholds).
@@ -155,6 +159,7 @@ from .validation.validator import (
     CURRENT_QECX_VERSION,
 )
 from .validation.decoder_validators import DecoderConfigValidator
+from .validation.features import minimum_version, required_features
 from .viewer import QECXViewer, ViewerConfig, DEFAULT_VIEWER_CONFIG
 from .exceptions import (
     QECXError,
@@ -233,6 +238,8 @@ __all__ = [
     "ValidationError",
     "DecoderConfigValidator",
     "CURRENT_QECX_VERSION",
+    "minimum_version",
+    "required_features",
     # Viewer
     "QECXViewer",
     "ViewerConfig",

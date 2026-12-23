@@ -44,7 +44,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      SCHEMA_JSON: qecx/validation/schema/qecx_v0.1.schema.json
+      SCHEMAS: qecx_v0.1.schema.json qecx_v0.2.schema.json
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,13 +56,16 @@ jobs:
       - run: pip install uv
       - run: uv build
       - run: ls dist/
-      # Validation loads the schema from the installed package, so a wheel without it is broken.
-      - name: Check that the wheel contains the schema
+      # Validation loads the current schema from the installed package, so a wheel without it is broken.
+      # The schemas of earlier format versions ship too.
+      - name: Check that the wheel contains the schemas
         run: |
-          if ! python -m zipfile -l dist/*.whl | grep -qF "$SCHEMA_JSON"; then
-            echo "The wheel does not contain $SCHEMA_JSON, so validation would fail once installed." >&2
-            exit 1
-          fi
+          for schema in $SCHEMAS; do
+            if ! python -m zipfile -l dist/*.whl | grep -qF "qecx/validation/schema/$schema"; then
+              echo "The wheel does not contain the schema $schema." >&2
+              exit 1
+            fi
+          done
       # qecx.examples serves the example files from the installed package, so every tracked one must ship.
       - name: Check that the wheel contains every example file
         run: |

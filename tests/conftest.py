@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import copy
 import json
+import zipfile
+from collections.abc import Iterator, Mapping
 from importlib.resources import files as _resource_files
 from pathlib import Path
-from typing import Callable, NamedTuple
+from typing import Any, Callable, NamedTuple
 
 import numpy as np
 import pytest
@@ -36,6 +38,8 @@ from qecx.model import (
     SyndromeMeasurementVariant,
     SyndromeSource,
 )
+from qecx.validation import features
+from qecx.validation.features import FormatFeature, iter_variant_dicts
 
 # Sibling tests import CURRENT_QECX_VERSION from here as well.
 from qecx import CURRENT_QECX_VERSION
@@ -187,12 +191,203 @@ def bacon_shor_subsystem_stabilizer_qecx_dict() -> dict:
         return json.load(f)
 
 
-def load_schema() -> dict:
-    """Load the bundled schema for the current format version."""
+def load_schema(version: str = CURRENT_QECX_VERSION) -> dict:
+    """Load the bundled schema of a format version.
+
+    Args:
+        version (str): The ``"<major>.<minor>"`` format version; the current
+            one by default.
+
+    Returns:
+        dict: The parsed JSON Schema.
+    """
     schema_path = _resource_files("qecx").joinpath(
-        f"validation/schema/qecx_v{CURRENT_QECX_VERSION}.schema.json"
+        f"validation/schema/qecx_v{version}.schema.json"
     )
     return json.loads(schema_path.read_text(encoding="utf-8"))
+
+
+# ---------------------------------------------------------------------------
+# Closed copies of the bundled schemas.
+#
+# The bundled schemas are open: their objects carry
+# ``additionalProperties: true`` so a reader accepts fields a later format
+# version adds. A closed copy rejects every key its version does not define,
+# so a document validated against it shows whether it uses a field newer
+# than the version it declares.
+# ---------------------------------------------------------------------------
+
+def closed_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """A copy of a bundled schema that rejects every object key the schema does not define.
+
+    A definition that some schema extends through ``allOf`` (a base, such as
+    the fields every operation variant shares) loses its
+    ``additionalProperties: true`` but stays open itself, so the keys the
+    extending schema declares beside it still count; each schema extending it
+    is closed instead, and a use of the base on its own is closed beside its
+    reference. Every other object marked ``additionalProperties: true``
+    is closed. Every other object is kept as it is: one that leaves
+    ``additionalProperties`` unset, such as a free-form parameter map, or that
+    already bounds it. The input is not modified.
+
+    Args:
+        schema (dict[str, Any]): A parsed JSON Schema (Draft 2020-12) whose
+            ``allOf`` bases are referenced as ``#/$defs/<name>``, and in which
+            every JSON object holding ``additionalProperties: true``, an
+            ``allOf`` or a string ``$ref`` is a subschema.
+
+    Returns:
+        dict[str, Any]: The closed copy.
+    """
+    closed = copy.deepcopy(schema)
+    objects = list(_json_objects(closed))
+    bases = {ref for node in objects for ref in _composed_refs(node)}
+    base_ids = {id(closed["$defs"][ref.removeprefix("#/$defs/")]) for ref in bases}
+    member_ids = {id(member) for node in objects for member in node.get("allOf", ())}
+    for node in objects:
+        was_open = node.get("additionalProperties") is True
+        if was_open:
+            del node["additionalProperties"]
+        reference = node.get("$ref")
+        used_whole = isinstance(reference, str) and reference in bases and id(node) not in member_ids
+        if _composed_refs(node) or (was_open and id(node) not in base_ids) or used_whole:
+            node["unevaluatedProperties"] = False
+    return closed
+
+
+def _json_objects(value: Any) -> Iterator[dict[str, Any]]:
+    """Every JSON object within ``value``, ``value`` included."""
+    if isinstance(value, dict):
+        yield value
+        for item in value.values():
+            yield from _json_objects(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _json_objects(item)
+
+
+def _composed_refs(node: dict[str, Any]) -> list[str]:
+    """The references that stand directly in the ``allOf`` of ``node``."""
+    return [
+        member["$ref"] for member in node.get("allOf", ())
+        if isinstance(member, dict) and isinstance(member.get("$ref"), str)]
+
+
+# ---------------------------------------------------------------------------
+# Test-only format features.
+#
+# Tests of the code that reads the feature table install two features of
+# their own through ``sample_format_features``, independent of the bundled table.
+# ---------------------------------------------------------------------------
+
+
+def _declares_transversal_readouts(document: Mapping[str, Any]) -> bool:
+    """Whether an operation variant of a serialised document carries a ``transversal_readout_cregs`` list.
+
+    Args:
+        document (Mapping[str, Any]): A serialised document, given as its JSON object.
+
+    Returns:
+        bool: ``True`` when some operation variant holds the field as a list.
+    """
+    return any(isinstance(variant.get("transversal_readout_cregs"), list) for variant in iter_variant_dicts(document))
+
+
+def _has_qubit_layout(document: Mapping[str, Any]) -> bool:
+    """Whether a serialised document carries a ``qubit_layout`` object.
+
+    Args:
+        document (Mapping[str, Any]): A serialised document, given as its JSON object.
+
+    Returns:
+        bool: ``True`` when the top-level ``qubit_layout`` is an object.
+    """
+    return isinstance(document.get("qubit_layout"), dict)
+
+
+class SampleFormatFeatures(NamedTuple):
+    """The two test-only format features ``sample_format_features`` installs, in table order.
+
+    Attributes:
+        must_understand: A must-understand feature, used by a document whose
+            operation variants declare transversal readouts.
+        optional: A feature that readers need not understand, used by a
+            document with a qubit layout.
+    """
+    must_understand: FormatFeature
+    optional: FormatFeature
+
+
+def feature_version(feature: FormatFeature) -> str:
+    """The format version that introduced a feature, as the ``"major.minor"`` string a document declares.
+
+    Args:
+        feature (FormatFeature): The feature.
+
+    Returns:
+        str: The version string, such as ``"0.2"``.
+    """
+    major, minor = feature.since
+    return f"{major}.{minor}"
+
+
+@pytest.fixture
+def sample_format_features(monkeypatch: pytest.MonkeyPatch) -> SampleFormatFeatures:
+    """Install two test-only features, both introduced in format version 0.2, as the feature table.
+
+    The must-understand feature is a ``transversal_readout_cregs`` list on
+    an operation variant, tested through ``iter_variant_dicts``; the other
+    is a top-level ``qubit_layout``. The typed model keeps both and
+    ``to_dict`` writes them, so a document read and written again uses the
+    same features. ``valid/color_488_d5.qecx`` uses both,
+    ``trivial/subsystem_css.qecx`` only the qubit layout, and
+    ``valid/steane_7_1_3.qecx`` neither. The table is restored after the test.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): Replaces the module's feature table for one test.
+
+    Returns:
+        SampleFormatFeatures: The installed features.
+    """
+    sample = SampleFormatFeatures(
+        must_understand=FormatFeature(
+            name="transversal_readouts", since=(0, 2), must_understand=True,
+            used_in=_declares_transversal_readouts),
+        optional=FormatFeature(
+            name="qubit_layout", since=(0, 2), must_understand=False, used_in=_has_qubit_layout),
+    )
+    monkeypatch.setattr(features, "FORMAT_FEATURES", tuple(sample))
+    return sample
+
+
+def listing_required_features(source: Path, directory: Path, required: object) -> Path:
+    """A copy of a document file in ``directory``, in the same envelope, listing ``required`` as its ``required_features``.
+
+    Args:
+        source (Path): The document file, inline JSON or an archive.
+        directory (Path): The directory the copy is written to, under the
+            name of ``source``.
+        required (object): The value of the copy's top-level
+            ``required_features`` field.
+
+    Returns:
+        Path: The written copy.
+    """
+    target = directory / source.name
+    if not zipfile.is_zipfile(source):
+        content = json.loads(source.read_text(encoding="utf-8"))
+        content["required_features"] = required
+        target.write_text(json.dumps(content), encoding="utf-8")
+        return target
+    with zipfile.ZipFile(source) as original, zipfile.ZipFile(target, "w") as written:
+        for name in original.namelist():
+            member = original.read(name)
+            if name == "manifest.json":
+                content = json.loads(member)
+                content["required_features"] = required
+                member = (json.dumps(content, indent=2) + "\n").encode("utf-8")
+            written.writestr(name, member)
+    return target
 
 
 def mutate_and_validate(

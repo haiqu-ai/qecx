@@ -10,7 +10,6 @@ import pytest
 from qiskit import ClassicalRegister, QuantumCircuit, QuantumRegister
 
 from qecx import (
-    CURRENT_QECX_VERSION,
     DEFAULT_VIEWER_CONFIG,
     QECXAuthoringError,
     QECXDocument,
@@ -1645,9 +1644,10 @@ def test_missing_returns_findings_tuple_for_incomplete_document() -> None:
 
 
 def test_view_header_shows_the_format_version() -> None:
-    """The viewer of an authored document shows the format version in its HTML header."""
-    html = build_document().view(circuit_mode="none")._repr_html_()
-    assert f"QECX v{CURRENT_QECX_VERSION}" in html
+    """The viewer of an authored document shows the document's format version in its HTML header."""
+    document = build_document()
+    html = document.view(circuit_mode="none")._repr_html_()
+    assert f"QECX v{document.to_dict()['qec_version']}" in html
 
 
 def test_view_applies_overrides_on_top_of_the_current_default_config(monkeypatch: pytest.MonkeyPatch) -> None:

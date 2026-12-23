@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import io
+import json
 import re
 from collections.abc import Callable
 from dataclasses import replace
@@ -26,7 +27,14 @@ from qecx import (
 )
 from qecx import viewer as viewer_module
 
-from .conftest import BROKEN_DIR, CURRENT_QECX_VERSION, TRIVIAL_DIR, VALID_DIR, readouts_variant
+from .conftest import (
+    BROKEN_DIR,
+    CURRENT_QECX_VERSION,
+    TRIVIAL_DIR,
+    VALID_DIR,
+    listing_required_features,
+    readouts_variant,
+)
 
 
 # Construction and accessors
@@ -478,6 +486,91 @@ def test_show_matrix_missing_field(capsys: pytest.CaptureFixture[str]) -> None:
     out = capsys.readouterr().out
 
     assert "not found" in out
+
+
+# Unknown required features
+
+# A feature name no feature table holds.
+_UNKNOWN_FEATURE = "unknown_feature"
+
+
+def _requiring_unknown_feature(steane_qecx_dict: dict, directory: Path) -> QECXFile:
+    """The steane fixture requiring a feature no reader knows, read by ``load_qecx`` without validation."""
+    data = copy.deepcopy(steane_qecx_dict)
+    data["required_features"] = [_UNKNOWN_FEATURE]
+    source = directory / "document.qecx"
+    source.write_text(json.dumps(data), encoding="utf-8")
+    return load_qecx(source, validate=False)
+
+
+@pytest.mark.parametrize("has_rich", [True, False], ids=["rich", "plain"])
+def test_summary_names_unknown_required_features(
+        steane_qecx_dict: dict, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, has_rich: bool) -> None:
+    """The raw loader reads a document requiring an unknown feature without validation, and its terminal summary names it."""
+    monkeypatch.setattr(viewer_module, "_HAS_RICH", has_rich)
+    buf = io.StringIO()
+
+    _requiring_unknown_feature(steane_qecx_dict, tmp_path).view().summary(file=buf)
+    output = buf.getvalue()
+
+    assert output
+    assert _UNKNOWN_FEATURE in output
+
+
+def test_html_names_unknown_required_features(steane_qecx_dict: dict, tmp_path: Path) -> None:
+    """The raw loader reads a document requiring an unknown feature without validation, and its HTML view names it."""
+    output = _requiring_unknown_feature(steane_qecx_dict, tmp_path).view(circuit_mode="none")._repr_html_()
+
+    assert output
+    assert _UNKNOWN_FEATURE in output
+
+
+def test_html_names_every_unknown_required_feature(tmp_path: Path) -> None:
+    """The HTML view of a document requiring several unknown features names each of them."""
+    names = ["first_unknown_feature", "second_unknown_feature"]
+    path = listing_required_features(VALID_DIR / "steane_7_1_3.qecx", tmp_path, names)
+
+    output = load_qecx(path, validate=False).view(circuit_mode="none")._repr_html_()
+
+    assert all(name in output for name in names)
+
+
+def test_rich_summary_prints_an_unknown_feature_name_with_markup_literally(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """An unknown feature name that reads as terminal markup is printed as written."""
+    monkeypatch.setattr(viewer_module, "_HAS_RICH", True)
+    path = listing_required_features(VALID_DIR / "steane_7_1_3.qecx", tmp_path, ["[/name]"])
+    buf = io.StringIO()
+
+    load_qecx(path, validate=False).view().summary(file=buf)
+
+    assert "[/name]" in buf.getvalue()
+
+
+def test_html_escapes_an_unknown_feature_name(tmp_path: Path) -> None:
+    """An unknown feature name that holds HTML is escaped in the HTML view."""
+    path = listing_required_features(VALID_DIR / "steane_7_1_3.qecx", tmp_path, ["<b>name</b>"])
+
+    output = load_qecx(path, validate=False).view(circuit_mode="none")._repr_html_()
+
+    assert "&lt;b&gt;name&lt;/b&gt;" in output
+    assert "<b>name</b>" not in output
+
+
+@pytest.mark.parametrize("required", [None, [1]], ids=["null", "non_string_entry"])
+def test_views_render_a_document_with_mistyped_required_features(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, required: object) -> None:
+    """The terminal summaries and the HTML view show a document whose ``required_features`` is not a list of strings."""
+    path = listing_required_features(VALID_DIR / "steane_7_1_3.qecx", tmp_path, required)
+    viewer = load_qecx(path, validate=False).view(circuit_mode="none")
+    outputs = [viewer._repr_html_()]
+    for has_rich in (True, False):
+        monkeypatch.setattr(viewer_module, "_HAS_RICH", has_rich)
+        buf = io.StringIO()
+        viewer.summary(file=buf)
+        outputs.append(buf.getvalue())
+
+    assert all("Steane" in output for output in outputs)
 
 
 # Circuit extraction

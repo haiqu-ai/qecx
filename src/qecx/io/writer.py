@@ -33,15 +33,19 @@ def dump_qecx(document: QECXDocument, target: str | Path | BinaryIO | BufferedIO
     document without validation, e.g. for persisting a known-invalid
     document while debugging.
 
-    The written document carries the format version from
-    ``CURRENT_QECX_VERSION``, as :meth:`QECXDocument.to_dict` does.
-    When the document's properties set no creator, writing stamps a
-    creator from ``qecx_creator()``, independently of ``validate``;
-    ``document`` itself is never modified, the stamp appears in the
-    written form only. Loading the written file yields a document
-    equal to ``document``: parametric references are written in their
-    raw reference form, and untouched loaded fragments re-save byte
-    for byte through their carried source text.
+    The written document carries the ``qec_version`` and
+    ``required_features`` of :meth:`QECXDocument.to_dict`: the lowest
+    format version that covers every format feature the content uses,
+    whatever version a loaded source declared, and the must-understand
+    format features the content uses, listed only when the content
+    uses at least one. When the document's properties set no
+    creator, writing stamps a creator from ``qecx_creator()``,
+    independently of ``validate``; ``document`` itself is never
+    modified, the stamp appears in the written form only. Loading the
+    written file yields a document equal to ``document``: parametric
+    references are written in their raw reference form, and untouched
+    loaded fragments re-save byte for byte through their carried
+    source text.
 
     :meth:`QECXDocument.save` and :meth:`QECXDocument.dumps` are the
     document's own forms of this function.

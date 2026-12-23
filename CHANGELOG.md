@@ -9,6 +9,18 @@ release adds that heading. At a release, it becomes `## [X.Y.Z] - YYYY-MM-DD`, w
 link reference to the release at the end of this file. Later releases list their changes
 under Added, Changed, Fixed and Removed, and name the format versions they read and write.
 
+## [Unreleased]
+
+### Added
+
+- Support for format version 0.2, which adds the optional field `required_features`: the format
+  features a reader must know to use the file. `QECXDocument` refuses a file that lists an unknown one.
+- `minimum_version` and `required_features`, for tools that write QECX files without `QECXDocument`.
+
+### Changed
+
+- Saved files declare the lowest format version they need instead of the newest supported one.
+
 ## [0.1.1] - 2026-12-10
 
 ### Fixed
